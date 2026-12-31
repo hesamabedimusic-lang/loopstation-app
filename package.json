@@ -1,13 +1,13 @@
 {
   "name": "loopstation",
-  "version": "0.2.0",
+  "version": "0.1.0",
   "main": "main.js",
   "devDependencies": { "electron": "32.3.3", "electron-builder": "25.1.8" },
   "build": {
     "appId": "com.hesamabedi.loopstation",
     "productName": "Loopstation",
     "copyright": "Copyright 2026 Hesam Abedi",
-    "files": ["main.js", "index.html", "io-bar.css", "io-bar.js", "io-panel.js"],
+    "files": ["main.js", "index.html", "io-bar.css", "io-bar.js", "io-panel.js", "kits-map.js"],
     "mac": {
       "identity": null,
       "extendInfo": { "NSMicrophoneUsageDescription": "Loopstation records your microphone or interface." }
