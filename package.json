@@ -6,6 +6,7 @@
   "build": {
     "appId": "com.hesamabedi.loopstation",
     "productName": "Loopstation",
+    "copyright": "Copyright 2026 Hesam Abedi",
     "files": ["main.js", "index.html", "io-bar.css", "io-bar.js", "io-panel.js"],
     "mac": {
       "identity": null,

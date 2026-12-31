@@ -7,6 +7,6 @@ app.whenReady().then(async()=>{
   // website links have no page to open inside the app
   w.webContents.on('will-navigate',e=>e.preventDefault());
   w.webContents.setWindowOpenHandler(()=>({action:'deny'}));
-  w.webContents.on('did-finish-load',()=>w.webContents.insertCSS('#sitenav,.back{display:none!important}'));
+  w.webContents.on('did-finish-load',()=>w.webContents.insertCSS('#sitenav,.back{display:none!important}body::after{content:"Hesam Abedi  \\00a9 2026";display:block;text-align:center;padding:12px;font-size:12px;color:#7b889b}'));
 });
 app.on('window-all-closed',()=>app.quit());
