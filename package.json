@@ -6,7 +6,7 @@
   "build": {
     "appId": "com.hesamabedi.loopstation",
     "productName": "Loopstation",
-    "files": ["main.js", "index.html"],
+    "files": ["main.js", "index.html", "io-bar.css", "io-bar.js", "io-panel.js"],
     "mac": {
       "identity": null,
       "extendInfo": { "NSMicrophoneUsageDescription": "Loopstation records your microphone or interface." }
