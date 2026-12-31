@@ -70,9 +70,9 @@ main{max-width:none;margin:0}body{padding-left:clamp(12px,2vw,28px);padding-righ
 #dots i{width:9px;height:9px;border-radius:50%;background:rgb(var(--c));opacity:.3}#dots i.lit{opacity:1;box-shadow:0 0 9px 2px rgb(var(--c))}
 .tip{font-size:12px;color:var(--dim)}
 .tag{font:11px "DM Mono",monospace;color:var(--dim);min-height:28px;margin:-4px 0 6px;overflow-wrap:anywhere}
-</style><link rel="stylesheet" href="io-bar.css">
-<script src="io-bar.js"></script>
-<script src="io-panel.js"></script>
+</style><link rel="stylesheet" href="/assets/io-bar.css">
+<script src="/assets/io-bar.js"></script>
+<script src="/assets/io-panel.js"></script>
 </head><body>
 <nav id="sitenav" aria-label="Site"><a href="/index.html">Home</a><a href="/sound.html">Sounds and Noises</a><a href="/research.html">Research</a><a class="active" href="/sonic-toolbox.html">Sonic Toolbox</a><a href="/radif-digital-studio/">Radif Studio</a><a href="/contact.html">Contact</a></nav>
 <main><header><h1><span style="display:block;font-size:.5em;letter-spacing:.06em;color:var(--dim)">Hesam Abedi</span>Loopstation</h1></header>
@@ -756,12 +756,7 @@ function idFor(ch,n){if(!isDrum())return(ch===9?DPAD:DEF)[n];if(ch===9)return DP
 const KNOBS=['Cutoff','Resonance','Drive','Echo','Echo time','Feedback','Reverb','Master']; /* K1-K8 = CC 70-77 */
 const turn=(el,f)=>el?.setValue(f);
 const knobEl=n=>[...document.querySelectorAll('.k')].find(k=>k.ariaLabel===n);
-/* a controller with two ports (or two routes) can deliver one key twice: play only the first copy */
-const seen={};
-function twin(type,n,v,port,at){if(type!==144&&type!==128)return false;const k=(type===144&&v?'on':'off')+n,h=seen[k];
- if(h&&h.port!==port&&Math.abs(at-h.at)<30)return true;seen[k]={port,at};return false}
-async function onMidi({data:[st,n,v],target:port,timeStamp}){const type=st&240,ch=st&15,key=ch+':'+n;
- if(twin(type,n,v,port?.id,timeStamp))return;
+async function onMidi({data:[st,n,v]}){const type=st&240,ch=st&15,key=ch+':'+n;
  if(type===176){if(sel!==null&&!learning){const all=document.querySelectorAll('.k'),a=all[pmap['c'+key]],slot=a?KNOBS.indexOf(a.ariaLabel):n-70;
    if(slot>=0&&slot<8){if(slot<6)turn(knobEl(`Track ${sel+1} ${TK[slot]}`),v/127);return}}
   if(learning&&kt){pmap['c'+key]=[...document.querySelectorAll('.k')].indexOf(kt);keep();$('#name').textContent='Knob assigned';kt=null;return}
