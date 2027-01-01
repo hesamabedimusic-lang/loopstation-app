@@ -725,7 +725,7 @@ const KN=[['Input',.5,n=>src&&(src.gain.value=n*2)],['Cutoff',1,n=>fx.f&&(fx.f.f
  ['Reverb',.2,n=>fx.ro&&(fx.ro.gain.value=n)],['Master',.75,n=>fx.master&&(fx.master.gain.value=n*1.2)]].map(k=>knob($('#fx'),...k));
 const LAMPS=['214,122,128','204,190,112','112,186,130','112,186,210','170,140,208'];
 const els=[...Array(6)].map((_,i)=>{const d=document.createElement('section');d.className='pn tr';d.style.setProperty('--t',RAIN[i]);
- d.innerHTML=`<h2>${['I','II','III','IV','V','VI'][i]}</h2><div class="tag"></div><button class="big" aria-label="Record, play or overdub track ${i+1}"><span>Rec</span></button><div class="bar">${['stop','undo','rev','clear'].map(c=>`<button data-c="${c}">${{stop:'Stop',undo:'Undo / redo',rev:'Reverse',clear:'Clear'}[c]}</button>`).join('')}</div>`;
+ d.innerHTML=`<h2>${['I','II','III','IV','V','VI'][i]}</h2><div class="tag"></div><button class="big" aria-label="Record, play or overdub track ${i+1}"><span>Rec</span></button><div class="bar trk">${[['stop','Stop','<rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/>'],['undo','Undo / redo','<path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3"/>'],['rev','Reverse','<path d="M17 5L5 12l12 7z" fill="currentColor"/>'],['clear','Clear','<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>']].map(([c,t,g])=>`<button data-c="${c}" title="${t}" aria-label="${t}"><svg viewBox="0 0 24 24" aria-hidden="true">${g}</svg></button>`).join('')}</div>`;
  d.querySelector('.big').onclick=async()=>{await start();send('main',i)};
  d.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=b.dataset.c;
   if(c==='clear'&&b.textContent!=='Sure?'){b.textContent='Sure?';setTimeout(()=>b.textContent='Clear',2000);return}
@@ -1027,7 +1027,9 @@ source();
  let pos=null;
  const place=()=>{if(box.hidden||!pos)return;box.style.left=Math.max(4,Math.min(innerWidth-box.offsetWidth-4,pos.x))+'px';box.style.top=Math.max(4,Math.min(innerHeight-box.offsetHeight-4,pos.y))+'px'};
  const light=()=>[...row.children].forEach(m=>m.classList.toggle('on',!!document.getElementById('p-'+m.dataset.id)?.classList.contains('on')));
- const build=()=>{row.replaceChildren(...[...pads.children].map(p=>{const m=document.createElement('button'),id=p.id.slice(2);m.dataset.id=id;const k=p.querySelector('kbd')?.textContent||'';m.textContent={space:'\u2423',shift:'\u21e7',alt:'\u2325'}[k.split(/[ \u00b7]/)[0].toLowerCase()]||k.split(' ')[0];m.title=p.textContent;m.setAttribute('aria-label',p.textContent);
+ const build=()=>{row.replaceChildren(...[...pads.children].map(p=>{const m=document.createElement('button'),id=p.id.slice(2);m.dataset.id=id;const k=p.querySelector('kbd')?.textContent||'';const key={space:'\u2423',shift:'\u21e7',alt:'\u2325'}[k.split(/[ \u00b7]/)[0].toLowerCase()]||k.split(' ')[0];
+   m.style.setProperty('--c',p.style.getPropertyValue('--c'));
+   for(const[tag,text]of[['kbd',key],['span',p.querySelector('span')?.textContent||'']]){const x=document.createElement(tag);x.textContent=text;m.append(x)}m.title=p.textContent;m.setAttribute('aria-label',p.textContent);
    m.onpointerdown=e=>{e.preventDefault();m.setPointerCapture(e.pointerId);down(id,.8)};m.onpointerup=m.onpointercancel=()=>up(id);return m}));light()};
  new MutationObserver(build).observe(pads,{childList:true});
  new MutationObserver(light).observe(pads,{subtree:true,attributes:true,attributeFilter:['class']});
@@ -1069,6 +1071,18 @@ source();
 .tile .face small{font-size:9px;color:var(--dim)}.tile .face svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .tile .cap{position:relative;z-index:1}
 #top .grp button:is(#save,#open){padding:3px 0 1px}#top :is(#save,#open) .cap{white-space:pre;line-height:1.05;text-align:center}
+/* mini keyboard: same glass pads, colours and lettering as the big keyboard */
+html body #mini{background:rgba(7,10,19,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-color:rgba(188,213,240,.18);border-radius:12px;gap:4px;padding:5px}
+html body #mini button:not(.x){position:relative;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 1px 5px;font-family:inherit;color:#c3cede;border:1px solid rgba(var(--c),.18);border-radius:8px;background:radial-gradient(120% 100% at 35% 20%,rgba(var(--c),.2),rgba(12,18,33,.6) 62%,rgba(7,10,19,.6));box-shadow:0 3px 7px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.05)}
+html body #mini button:not(.x):hover{border-color:rgba(var(--c),.55)}
+html body #mini button kbd{position:absolute;top:3px;left:4px;font:9px "DM Mono",monospace;color:rgba(var(--c),.9);opacity:.6}
+html body #mini button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:1.1}
+html body #mini button:not(.x)::after{content:"";position:absolute;left:22%;right:22%;bottom:2px;height:2px;border-radius:2px;background:rgb(var(--c));opacity:.75;box-shadow:0 0 6px rgba(var(--c),.6)}
+html body #mini button.on{color:#0a0f1a;border-color:rgb(var(--c));background:radial-gradient(circle at 50% 40%,rgb(var(--c)),rgba(var(--c),.72));box-shadow:0 0 14px rgba(var(--c),.6)}
+html body #mini button.on kbd{color:#0a0f1a}
+.tr .bar.trk{display:flex;flex-wrap:nowrap;justify-content:center;gap:4px}
+.tr .bar.trk button{flex:1 1 0;min-width:0;max-width:42px;height:34px;padding:0;display:grid;place-items:center;border-radius:8px}
+.tr .bar.trk svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 </style>
 <script>
 (()=>{const P={
