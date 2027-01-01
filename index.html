@@ -98,45 +98,47 @@ function AvazWorklet(){
   const rnd=(a,b)=>a+Math.random()*(b-a);
   class Avaz extends AudioWorkletProcessor{
     constructor(){super();this.held=[];this.amp=0;this.pitch=0;this.goal=0;this.ph=0;this.amps=new Float32Array(48);this.to=new Float32Array(48);
-      this.t=0;this.age=0;this.vph=0;this.drift=0;this.flicks=0;this.clock=0;this.len=0;this.size=0;this.next=.5;this.hold=1.6;this.last='';this.bright=1;this.att=1;this.rel=1;this.n1=0;this.n2=0;
+      this.fade=0;this.loop=null;this.t=0;this.age=0;this.vph=0;this.drift=0;this.flicks=0;this.clock=0;this.len=0;this.size=0;this.last='';this.bright=1;this.att=1;this.rel=1;this.n1=0;this.n2=0;
       this.port.onmessage=e=>this.msg(e.data)}
     msg(m){
       if(m.on){const legato=this.held.length>0||this.amp>.05;this.held=this.held.filter(n=>n.id!==m.id);this.held.push(m);this.sing(m,legato)}
       else if(m.off!==undefined){const top=this.held[this.held.length-1];this.held=this.held.filter(n=>n.id!==m.off);
-        if(top&&top.id===m.off){if(this.held.length)this.sing(this.held[this.held.length-1],true);else this.hold+=(Math.min(6,this.age)-this.hold)*.25}}
-      else if(m.all)this.held=[];
+        if(this.loop===m.off)this.loop=null;
+        if(top&&top.id===m.off&&this.held.length)this.sing(this.held[this.held.length-1],true)}
+      else if(m.tahrir){if(!this.held.length){const n={...(this.note&&this.amp>.01?this.note:m),id:m.id};this.held.push(n);this.sing(n,this.amp>.05)}
+        else if(!this.note)return;this.figure(m.tahrir);this.loop=m.tahrir==='chain'?m.id:null}
+      else if(m.all){this.held=[];this.loop=null}
       else if(m.shape){this.att=m.shape.attack;this.rel=m.shape.release;this.bright=m.shape.bright}}
-    sing(m,legato){this.note=m;this.goal=1200*Math.log2(m.f);if(!legato){this.pitch=this.goal-rnd(150,300);this.amp=0}this.age=0;this.flicks=0;
-      /* the first tahrir arrives according to how long you usually hold a note */
-      this.next=legato?.04:Math.max(.25,Math.min(1.4,this.hold*rnd(.18,.4)));if(legato)this.phrase()}
-    /* choose a tahrir figure, never the same one twice in a row */
-    phrase(){const all=['single','pair','chain','cascade','wide'];let k;do{k=all[Math.random()*(this.age<.1?2:5)|0]}while(k===this.last);this.last=k;
-      this.shape=k;this.flicks={single:1,pair:2,chain:4+(Math.random()*3|0),cascade:5+(Math.random()*4|0),wide:3}[k];this.count=this.flicks;this.clock=0;this.len=rnd(.14,.18)}
+    sing(m,legato){this.note=m;this.goal=1200*Math.log2(m.f);if(!legato){this.pitch=this.goal-rnd(60,100);this.flicks=0;this.age=0}}
+    /* tahrir happens only when one of its own keys asks for it */
+    figure(k){this.shape=k;this.flicks=this.count={single:1,double:2,chain:4,cascade:7,wide:3}[k];this.clock=0;this.len=rnd(.14,.18)}
     process(_,outs){const L=outs[0][0],R=outs[0][1]||L,N=L.length,dt=N/sampleRate,on=this.held.length>0;
-      if(!on&&this.amp<1e-4){L.fill(0);R.fill(0);return true}
+      if(!on&&this.fade<=0&&this.amp<1e-4){L.fill(0);R.fill(0);return true}
       this.age+=dt;this.t+=dt;
       let flick=0,dip=1;
-      if(on&&this.flicks===0&&this.age>this.next)this.phrase();
       if(this.flicks>0){this.clock+=dt;const x=this.clock/this.len,up=this.note.up;
         if(x<.5){const w=Math.sin(Math.PI*x/.5);flick=w;
           this.depth=this.shape==='wide'?up*1.6:this.shape==='cascade'?up*(.55+.45*this.flicks/this.count):up}
         else if(this.shape==='cascade'||this.shape==='chain')flick=-.45*Math.sin(Math.PI*Math.min(1,(x-.5)/.5)); /* the dip under the note heard in the recording */
         dip=1-.55*Math.exp(-Math.pow((x-.04)/.07,2))-.4*Math.exp(-Math.pow((x-.5)/.08,2));
-        if(x>=1){this.clock=0;this.len=rnd(.135,.19)*(this.shape==='chain'?.95:1);if(--this.flicks===0)this.next=this.age+rnd(.45,1.3)}}
+        if(x>=1){this.clock=0;this.len=rnd(.135,.19)*(this.shape==='chain'?.95:1);if(--this.flicks===0&&this.loop!==null)this.flicks=this.count}}
       const settle=Math.min(1,Math.max(0,(this.age-.25)/.7));
       this.vph+=2*Math.PI*(5.6+.5*Math.sin(this.t*.7))*dt;this.drift+=(rnd(-9,9)-this.drift)*.04;
-      this.pitch+=(this.goal-this.pitch)*(1-Math.exp(-dt/.05));
-      const cents=this.pitch+flick*(this.depth||0)+Math.sin(this.vph)*45*settle*(this.flicks?.35:1)+this.drift+rnd(-4,4),f=Math.pow(2,cents/1200);
+      this.pitch+=(this.goal-this.pitch)*(1-Math.exp(-dt/.09));
+      const cents=this.pitch+flick*(this.depth||0)+Math.sin(this.vph)*(36+8*Math.sin(this.t*1.9))*settle*(this.flicks?.35:1)+this.drift+rnd(-4,4),f=Math.pow(2,cents/1200);
       const m=Math.min(1,Math.max(0,Math.log2(f/300)/Math.log2(2.2))),vel=this.note?this.note.vel:.8;
+      /* auto fade in and out, with a slow swell and the loudness pulse of a natural vibrato */
+      this.fade=Math.max(0,Math.min(1,this.fade+(on?dt/(.8*this.att):-dt/(1.3*this.rel))));
+      const soft=this.fade*this.fade*(3-2*this.fade),swell=.86+.14*Math.sin(this.t*1.4-1),pulse2=1+.09*settle*Math.sin(this.vph+1.2);
       let power=0;
       for(let k=0;k<48;k++){const hz=f*(k+1);let a=0;
         if(hz<Math.min(9000,sampleRate*.45)){let db=env(LOW,195,hz)*(1-m)+env(HIGH,796,hz)*m;
           /* singer's ring near 2.8 kHz; the flick thins into head voice */
-          db+=9*Math.exp(-Math.pow((hz-2800)/420,2))+(this.bright-1)*5*Math.log2(1+hz/900)+(vel-.7)*3*Math.log2(k+1)-flick*3*Math.log2(k+1);
+          db+=(soft*swell-1)*2.5*Math.log2(k+1)+9*Math.exp(-Math.pow((hz-2800)/420,2))+(this.bright-1)*5*Math.log2(1+hz/900)+(vel-.7)*3*Math.log2(k+1)-flick*3*Math.log2(k+1);
           a=Math.pow(10,db/20)}
         this.to[k]=a;power+=a*a}
       const norm=.3/Math.sqrt(power||1);
-      const target=on?(.35+.65*vel)*dip:0,tau=on?(this.flicks?.012:.09*this.att):.22*this.rel,step=1-Math.exp(-1/(tau*sampleRate));
+      const target=soft*(.35+.65*vel)*swell*pulse2*dip,tau=this.flicks?.012:.03,step=1-Math.exp(-1/(tau*sampleRate));
       const inc=2*Math.PI*f/sampleRate,old=this.amps;
       for(let i=0;i<N;i++){this.amp+=(target-this.amp)*step;this.ph+=inc;if(this.ph>2*Math.PI)this.ph-=2*Math.PI;
         /* sine recurrence over the harmonics */
@@ -154,16 +156,16 @@ class PadEngine{
   static presets={
    /* open chord with no 3rd, so it suits major and minor: basses, strings, horns, flute */
    "Soft orchestra":{a:1.1,r:2.8,cut:1900,rev:.6,cho:.55,ens:7,breath:.012,layers:[['triangle',.5,.3,0,0],['sawtooth',1,.13,-8,-.7],['sawtooth',1,.13,7,-.4],['sawtooth',1.4983,.11,-6,.4],['sawtooth',1.4983,.11,8,.7],['triangle',2,.16,-4,-.2],['sawtooth',2.2449,.05,5,.3],['sine',2.9966,.07,0,.15]]},
-   "Avaz · Tahrir":{avaz:1,rev:.5,cho:.08},
    "Glass":{a:.012,r:2.8,cut:9000,rev:.5,cho:.35,layers:[['sine',1,.5,-4,-.35,0,3.5,1.4,.5],['sine',1,.5,5,.35,0,2,.5,1.2],['sine',2.003,.16,3,.2,2.5],['sine',2.76,.16,0,-.6,.9],['sine',5.4,.07,0,.6,.35],['triangle',.5,.12,0,0,0]]},
    "Tine keys":{a:.004,r:.5,cut:6500,rev:.22,cho:.45,layers:[['sine',1,.6,-3,-.3,3,1,1.8,.6],['sine',1,.5,4,.3,2.4,1,1.1,.9],['sine',1,.14,0,0,.4,14,1.2,.08]]},
    "Analog strings":{a:.45,r:1.5,cut:2600,rev:.35,cho:.8,layers:[['sawtooth',1,.34,-9,-.6,0],['sawtooth',1,.34,8,.6,0],['square',.5,.16,0,0,0],['sawtooth',2,.08,4,.2,0]]},
    "Supersaw":{a:.03,r:.9,cut:7500,rev:.35,cho:.2,layers:[-24,-15,-7,0,7,15,24].map((c,i)=>['sawtooth',1,c?.17:.3,c,(i-3)/4,0]).concat([['sine',.5,.25,0,0,0]])},
-   "Air choir":{a:.6,r:2,cut:5000,rev:.55,cho:.6,vib:11,formant:1,layers:[['sawtooth',1,.4,-11,-.5,0],['sawtooth',1,.4,10,.5,0],['sawtooth',1,.3,0,0,0]]},
-   "Choir 4ths & 5ths":{a:.7,r:2.4,cut:4200,rev:.65,cho:.35,formant:1,ens:14,breath:.05,layers:[1,1.4983,2].flatMap((n,i)=>[-9,0,8].map((c,j)=>['sawtooth',n,[.2,.16,.11][i],c,(j-1)*.6+(i-1)*.15]))},
+   "Voice pad":{avaz:1,rev:.55,cho:.08},
+   "Air choir":{a:1,r:2.8,voice:1,cut:5000,rev:.55,cho:.6,vib:11,formant:1,layers:[['sawtooth',1,.4,-11,-.5,0],['sawtooth',1,.4,10,.5,0],['sawtooth',1,.3,0,0,0]]},
+   "Choir 4ths & 5ths":{a:1,r:3,voice:1,vib:8,cut:4200,rev:.65,cho:.35,formant:1,ens:14,breath:.05,layers:[1,1.4983,2].flatMap((n,i)=>[-9,0,8].map((c,j)=>['sawtooth',n,[.2,.16,.11][i],c,(j-1)*.6+(i-1)*.15]))},
    /* modelled ensembles: ch choir, st bowed strings, hn horns, fl flutes; r is the interval, n the players; no 3rds */
-   "Cathedral voices":{a:.9,r:3.2,rev:.8,cho:.15,parts:[{k:'ch',r:.5,n:3,v:'o',l:.8},{k:'ch',r:1,n:4,v:'o',to:'a',l:1},{k:'ch',r:2,n:3,v:'u',to:'a',l:.5}]},
-   "Monk drone":{a:.5,r:2.4,rev:.7,cho:.1,parts:[{k:'ch',r:.5,n:5,v:'u',to:'o',l:1},{k:'ch',r:.7492,n:3,v:'o',l:.5},{k:'ch',r:1,n:2,v:'m',l:.35}]}};
+   "Cathedral voices":{a:1.2,r:3.4,voice:1,rev:.8,cho:.15,parts:[{k:'ch',r:.5,n:3,v:'o',l:.8},{k:'ch',r:1,n:4,v:'o',to:'a',l:1},{k:'ch',r:2,n:3,v:'u',to:'a',l:.5}]},
+   "Monk drone":{a:1,r:2.8,voice:1,rev:.7,cho:.1,parts:[{k:'ch',r:.5,n:5,v:'u',to:'o',l:1},{k:'ch',r:.7492,n:3,v:'o',l:.5},{k:'ch',r:1,n:2,v:'m',l:.35}]}};
   static shape={attack:1,release:1,bright:1,space:1};
   constructor(ctx,destination=ctx.destination){
     this.ctx=ctx;this.voices=new Map();this.x=PadEngine.shape;
@@ -184,17 +186,19 @@ class PadEngine{
   load(name){if(this.p)this.allOff();this.p=PadEngine.presets[name]||PadEngine.presets["Soft orchestra"];const t=this.ctx.currentTime;
     this.wet.gain.setTargetAtTime(this.p.rev*this.x.space,t,.05);this.chorus.gain.setTargetAtTime(this.p.cho,t,.05)}
   tell(m){if(this.avaz)this.avaz.port.postMessage(m);else this.queue.push(m)}
+  tahrir(kind,id,midi,vel=.8){if(!this.p.avaz)return;this.tell({shape:{...this.x}});this.tell({tahrir:kind,id,vel,...this.pitchOf(midi)})}
+  pitchOf(midi){ /* the tahrir flicks to the next note of the chosen scale */
+    const sc=PadEngine.scale,d=((midi%12)+12)%12,step=sc?Math.min(...sc.map(v=>(v-d+24)%12).filter(v=>v>.4)):2;
+    return{f:440*Math.pow(2,(midi-69)/12),up:100*Math.max(1.5,Math.min(3,step))}}
   noteOn(midi,id=midi,vel=.8){
-    if(this.p.avaz){ /* the tahrir flicks to the next note of the chosen scale */
-      const sc=PadEngine.scale,d=((midi%12)+12)%12,step=sc?Math.min(...sc.map(v=>(v-d+24)%12).filter(v=>v>.4)):2;
-      this.tell({shape:{...this.x}});this.tell({on:1,id,vel,f:440*Math.pow(2,(midi-69)/12),up:100*Math.max(1.5,Math.min(3,step))});return}
+    if(this.p.avaz){this.tell({shape:{...this.x}});this.tell({on:1,id,vel,...this.pitchOf(midi)});return}
     this.noteOff(id);if(this.voices.size>=10)this.noteOff(this.voices.keys().next().value);
     const c=this.ctx,x=this.x,p=this.p;if(p.parts)return this.model(midi,id,vel,p);const t=c.currentTime,f=440*Math.pow(2,(midi-69)/12),top=c.sampleRate*.45,nodes=[],oscs=[];
     const add=n=>{nodes.push(n);return n},g=v=>{const n=add(c.createGain());n.gain.value=v;return n};
     const osc=(type,hz)=>{const o=add(c.createOscillator());o.type=type;o.frequency.value=hz;oscs.push(o);return o};
     const amp=g(0),filter=add(c.createBiquadFilter()),cut=Math.min(top,x.bright*p.cut*Math.pow(f/261.6,.35)*(.6+.5*vel));
     filter.type='lowpass';filter.Q.value=p.q||.5;filter.frequency.setValueAtTime(Math.min(top,cut*(p.env||1)),t);filter.frequency.setTargetAtTime(cut,t,p.et||.1);
-    amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(.22*(.35+.65*vel),t+p.a*x.attack);
+    amp.gain.setValueAtTime(0,t);if(p.voice)amp.gain.linearRampToValueAtTime(.055*(.35+.65*vel),t+p.a*x.attack*.5);amp.gain.linearRampToValueAtTime(.22*(.35+.65*vel),t+p.a*x.attack*(p.voice?1.2:1));
     if(p.len)amp.gain.setTargetAtTime(0,t+p.a*x.attack+p.len*x.release,.05);
     let vib;if(p.vib){vib=g(0);vib.gain.setTargetAtTime(p.vib,t+.3,.4);osc('sine',5.1).connect(vib)}
     p.layers.forEach(([w,ratio,level,cents,pan,decay,fr,fi,fd])=>{
@@ -213,7 +217,7 @@ class PadEngine{
     if(p.formant)[[650,1],[1080,.6],[2650,.35]].forEach(([hz,k])=>{const b=add(c.createBiquadFilter());b.type='bandpass';b.frequency.value=hz;b.Q.value=7;filter.connect(b).connect(g(k*3)).connect(amp)});
     else filter.connect(amp);
     let tail=amp;if(p.trem){tail=g(.6);osc('triangle',p.trem).connect(g(.4)).connect(tail.gain);amp.connect(tail)}
-    tail.connect(this.input);oscs.forEach(o=>o.start(t));
+    tail.connect(this.input);if(p.voice)this.glide(oscs,f,t);oscs.forEach(o=>o.start(t));
     oscs[0].onended=()=>nodes.forEach(n=>n.disconnect());
     this.voices.set(id,{amp,oscs,release:p.r*x.release});
   }
@@ -259,11 +263,14 @@ class PadEngine{
         o.connect(v).connect(bus);
         oscs.push(o)}
     });
-    amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime((p.g||1)*.22*(.35+.65*vel),t+A);
-    amp.connect(this.input);oscs.forEach(o=>o.start(t));
+    amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime((p.g||1)*.22*(.35+.65*vel)*.25,t+A*.5);amp.gain.linearRampToValueAtTime((p.g||1)*.22*(.35+.65*vel),t+A*1.2);
+    amp.connect(this.input);if(p.voice)this.glide(oscs,f,t);oscs.forEach(o=>o.start(t));
     oscs[0].onended=()=>nodes.forEach(n=>n.disconnect());
     this.voices.set(id,{amp,oscs,release:p.r*x.release});
   }
+  /* slide in from the note sung just before; notes pressed together (a chord) do not slide */
+  glide(oscs,f,t){const last=this.last;if(!last||t-last.t>.12)this.from=last&&t-last.t<1.5?last.f:0;this.last={f,t};
+    if(this.from)oscs.forEach(o=>{if(!o.frequency)return;const hz=o.frequency.value;if(hz<20)return;o.frequency.setValueAtTime(hz*this.from/f,t);o.frequency.setTargetAtTime(hz,t,.08)})}
   noteOff(id){this.tell({off:id});const v=this.voices.get(id);if(!v)return;this.voices.delete(id);const t=this.ctx.currentTime,g=v.amp.gain;
     if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else{g.cancelScheduledValues(t);g.setValueAtTime(g.value,t)}
     g.setTargetAtTime(0,t,v.release/5);v.oscs.forEach(o=>o.stop(t+v.release*1.5));}
@@ -784,6 +791,9 @@ for(const [row,list] of [[3,'vib:1 tek:3 damp:6 srz:8 dorrab:10 shallal:12 grace
  for(const t of list.split(' ')){const [id,col]=t.split(':');PLACE[id]=[row,col+' / span 2']}
 const ROWS=['qwertyuiop','asdfghjkl','zxcvbnm'];
 const rowPlace=k=>{const r=ROWS.findIndex(x=>x.includes(k));return[r+1,(ROWS[r].indexOf(k)*2+[1,2,4][r])+' / span 2']};
+/* tahrir keys, shown with Voice pad: [id, computer key, label, hold, figure] */
+const TAHRIR=[['ta1','z','Tahrir',0,'single'],['ta2','x','Double tahrir',0,'double'],['ta3','c','Long tahrir',1,'chain'],['ta4','v','Falling tahrir',0,'cascade'],['ta5','b','Wide tahrir',0,'wide']];
+const isVoice=()=>$('#src').value==='Aurora Pad'&&$('#preset').value==='Voice pad';
 const btn={},active={},held={},pending={};let riz=null,last=0;
 const isDrum=()=>$('#src').value==='E-Percussion',isLute=()=>$('#src').value==='E-Barbat',isAurora=()=>$('#src').value==='Aurora Pad';
 const semi=d=>SC[$('#scale').value][d%7]+12*Math.floor(d/7);
@@ -792,8 +802,8 @@ const note=x=>{const r=Math.ceil(x);return NM[r%12]+(r===x?'':' koron')};
 function list(){
  if(isDrum())return Object.entries(DRUM).map(([k,[id,label]])=>[id,k,label,/trill|rub|shellroll|rumble/.test(id),...(k===' '?[4,'6 / span 10']:rowPlace(k)),PHUE[id]]);
  const c=LIGHTS[light]||LIGHTS.Blue;
- return Object.entries(lute.S).filter(([id])=>isLute()||id[0]==='n'&&'n'in lute.S[id]||(id==='riz'&&!isAurora())).map(([id,q])=>{const n='n'in q;
-  return[id,q.key,n?note(semi(q.n)):q.label,q.hold,...(n?rowPlace(q.key):id==='riz'?[4,'6 / span 10']:PLACE[id]),c[(n?q.n:0)%c.length]]})}
+ return [...(isVoice()?TAHRIR.map(([id,key,label,hold],i)=>[id,key,label,hold,...rowPlace(key),c[i%c.length]]):[]),...Object.entries(lute.S).filter(([id])=>isLute()||id[0]==='n'&&'n'in lute.S[id]||(id==='riz'&&!isAurora())).map(([id,q])=>{const n='n'in q;
+  return[id,q.key,n?note(semi(q.n)):q.label,q.hold,...(n?rowPlace(q.key):id==='riz'?[4,'6 / span 10']:PLACE[id]),c[(n?q.n:0)%c.length]]})]}
 function keys(){Object.keys(active).forEach(up);
  $('#pads').replaceChildren(...list().map(([id,key,label,hold,row,col,hue])=>{const b=btn[id]=document.createElement('button');b.id='p-'+id;b.className=hold?'hold':'';
   b.dataset.key=key;b.dataset.label=label;b.style.setProperty('--c',hue);b.style.gridRow=row;b.style.gridColumn=col;
@@ -807,6 +817,8 @@ async function down(id,v){pending[id]=1;await start();const b=btn[id];if(!pendin
  $('#name').textContent=b.dataset.label;$('#name').style.setProperty('--hue',b.style.getPropertyValue('--c'));
  if(isDrum())return EDrum.down(id,v??.7);
  if(isLute())return lute.down(id,v);
+ const th=TAHRIR.find(q=>q[0]===id);
+ if(th){PadEngine.scale=SC[$('#scale').value];aurora.tahrir(th[4],id,48+12*Math.log2(+$('#oct').value),v??.8);return}
  if(isAurora()){const midi=48+semi(lute.S[id].n)+12*Math.log2(+$('#oct').value);PadEngine.scale=SC[$('#scale').value];aurora.noteOn(midi,id,v??.8);return}
  if(id==='riz'){clearInterval(riz);riz=setInterval(()=>voice(last,.5),85);return}
  last=lute.S[id].n;voice(last,v??.7)}
@@ -1001,7 +1013,7 @@ $('#fx').addEventListener('pointerdown',e=>{if(e.target.closest('#meters .cols')
 $('#meters')?.addEventListener('pointerdown',e=>{if(e.target.closest('.cols')&&!$('#fx').contains(e.target))pick('mixer')},true);
 $('#kbar summary').addEventListener('click',e=>e.currentTarget.blur());
 $('#src').onchange=async()=>{await start();source()};
-$('#preset').onchange=()=>{const s=$('#src').value,v=$('#preset').value;if(!C)return;if(s==='E-Barbat')EBarbat.body(v);if(s==='E-Percussion')EDrum.sound(v);if(s==='Aurora Pad'&&aurora)aurora.load(v)};
+$('#preset').onchange=()=>{const s=$('#src').value,v=$('#preset').value;if(!C)return;if(s==='Aurora Pad')setTimeout(keys);if(s==='E-Barbat')EBarbat.body(v);if(s==='E-Percussion')EDrum.sound(v);if(s==='Aurora Pad'&&aurora)aurora.load(v)};
 $('#scale').onchange=()=>{keys();EBarbat.tune(130.81,SC[$('#scale').value].map(x=>x*100))};
 const code=e=>({ShiftLeft:'shift',AltLeft:'alt',Quote:"'",Minus:'-',BracketLeft:'[',BracketRight:']',Space:' ',Equal:'=',Comma:',',Period:'.',Slash:'/',Semicolon:';'}[e.code]||e.code.replace(/^(Key|Digit)/,'').toLowerCase());
 const byKey=k=>[...$('#pads').children].find(b=>b.dataset.key===k)?.id.slice(2);
@@ -1019,7 +1031,7 @@ const DEF={},DPAD={};[0,2,4,5,7,9,11].flatMap(x=>[48+x,60+x,72+x]).sort((a,b)=>a
 const WHITE='dum mute low bend tone mid rub ka tek rimtek slap snap flick pelang shell'.split(' '),BLACK='shellroll rumble crossroll four glass trill rimtrill shellroll trill rimtrill'.split(' ');
 const DKEYS=[];{let w=0,k=0;for(let i=0;i<25;i++)DKEYS.push([1,3,6,8,10].includes(i%12)?BLACK[k++]:WHITE[w++])}
 const DPADS='dum tone ka tek slap snap mid - rimtek low bend mute btap pelang ghost sweep'.split(' ');
-function idFor(ch,n){if(!isDrum())return(ch===9?DPAD:DEF)[n];if(ch===9)return DPADS[n-36];while(n<48)n+=12;while(n>72)n-=12;return DKEYS[n-48]}
+function idFor(ch,n){const ti=[49,51,54,56,58].indexOf(n);if(ch!==9&&ti>=0&&isVoice())return TAHRIR[ti][0];if(!isDrum())return(ch===9?DPAD:DEF)[n];if(ch===9)return DPADS[n-36];while(n<48)n+=12;while(n>72)n-=12;return DKEYS[n-48]}
 const KNOBS=['Cutoff','Resonance','Drive','Echo','Echo time','Feedback','Reverb','Master']; /* K1-K8 = CC 70-77 */
 const turn=(el,f)=>el?.setValue(f);
 const knobEl=n=>[...document.querySelectorAll('.k')].find(k=>k.ariaLabel===n);
