@@ -77,19 +77,96 @@ main{max-width:none;margin:0}body{padding-left:clamp(12px,2vw,28px);padding-righ
 .micsw.live .bulb{background:#ff4d4d;box-shadow:0 0 8px 2px rgba(255,60,60,.75)}
 .micsw svg{display:block;height:1.15em;width:1.15em}
 .tr{user-select:none;cursor:grab}.tr.drag{opacity:.6;cursor:grabbing}.tr>h2{touch-action:none}
+#kbar{margin:0 0 10px;border:1px solid var(--ln);border-radius:6px}#kbar>summary{cursor:pointer;padding:5px 12px;font-size:12px;color:var(--dim)}#kbar .pn{border:0;margin:0}#kbar .pn[hidden]{display:none}
 </style><link rel="stylesheet" href="io-bar.css">
 <script src="io-bar.js"></script>
 <script src="io-panel.js"></script>
 </head><body>
 <nav id="sitenav" aria-label="Site"><a href="/index.html">Home</a><a href="/sound.html">Sounds and Noises</a><a href="/research.html">Research</a><a class="active" href="/sonic-toolbox.html">Sonic Toolbox</a><a href="/radif-digital-studio/">Radif Studio</a><a href="/contact.html">Contact</a></nav>
 <main><header><h1><span style="display:block;font-size:.5em;letter-spacing:.06em;color:var(--dim)">Hesam Abedi</span>Loopstation</h1></header>
-<div id="top"><section class="pn grp"><h2>Sound source</h2><div class="bar"><div class="bar" id="aup" role="group" aria-label="Source presets"></div><button id="power">Start audio</button><select id="src" aria-label="Source"><option>E-Barbat</option><option>E-Percussion</option><option>E-Piano</option><option value="Mic">Mic / interface</option></select><select id="preset" aria-label="Preset"></select><select id="scale" aria-label="Scale"></select><select id="dev" aria-label="Microphone or interface input"><option value="">Default input</option></select><button id="mon" aria-pressed="false">Hear my mic</button><span class="tip">No delay: use your interface’s direct monitoring.</span></div></section><section class="pn grp"><h2>Loop control</h2><div class="bar"><button id="all">Play / stop all loops</button><button id="q" aria-pressed="true">Loop sync</button><button id="click" aria-pressed="false">Metronome</button><button id="tap">Tap tempo <b id="bpm">90</b></button><select id="meter" aria-label="Time signature"><option value="4|2">2/4</option><option value="4|3">3/4</option><option value="4|4" selected>4/4</option><option value="8|3,2">5/8 (3+2)</option><option value="8|2,3">5/8 (2+3)</option><option value="8|3,3">6/8 (3+3)</option><option value="8|2,2,3">7/8 (2+2+3)</option><option value="8|3,2,2">7/8 (3+2+2)</option><option value="8|3,3,2">8/8 (3+3+2)</option></select><div><div id="tk"></div><div id="dots" aria-hidden="true"></div></div></div></section><section class="pn grp"><h2>Record and export</h2><div class="bar"><button id="perf" aria-pressed="false" aria-label="Record performance"></button><span>Record performance</span><button id="stems">Bounce stems</button><button id="mixdown">Bounce stereo mix</button><button id="save">Save session</button><button id="open">Open session</button><input type="file" id="file" hidden></div></section></div>
+<div id="top"><section class="pn grp"><h2>Sound source</h2><div class="bar"><div class="bar" id="aup" role="group" aria-label="Source presets"></div><button id="power">Start audio</button><select id="src" aria-label="Source"><option>E-Barbat</option><option>E-Percussion</option><option>E-Piano</option><option value="Aurora Pad">Aurora Pad</option><option value="Mic">Mic / interface</option></select><select id="preset" aria-label="Preset"></select><select id="scale" aria-label="Scale"></select><select id="dev" aria-label="Microphone or interface input"><option value="">Default input</option></select><button id="mon" aria-pressed="false">Hear my mic</button><span class="tip">No delay: use your interface’s direct monitoring.</span></div></section><section class="pn grp"><h2>Loop control</h2><div class="bar"><button id="all">Play / stop all loops</button><button id="q" aria-pressed="true">Loop sync</button><button id="click" aria-pressed="false">Metronome</button><button id="tap">Tap tempo <b id="bpm">90</b></button><select id="meter" aria-label="Time signature"><option value="4|2">2/4</option><option value="4|3">3/4</option><option value="4|4" selected>4/4</option><option value="8|3,2">5/8 (3+2)</option><option value="8|2,3">5/8 (2+3)</option><option value="8|3,3">6/8 (3+3)</option><option value="8|2,2,3">7/8 (2+2+3)</option><option value="8|3,2,2">7/8 (3+2+2)</option><option value="8|3,3,2">8/8 (3+3+2)</option></select><div><div id="tk"></div><div id="dots" aria-hidden="true"></div></div></div></section><section class="pn grp"><h2>Record and export</h2><div class="bar"><button id="perf" aria-pressed="false" aria-label="Record performance"></button><span>Record performance</span><button id="stems">Bounce stems</button><button id="mixdown">Bounce stereo mix</button><button id="save">Save session</button><button id="open">Open session</button><input type="file" id="file" hidden></div></section></div>
 <div id="st" role="status"></div>
 <h2 class="sec">Loopstation</h2><div id="tracks"></div><h2 class="sec">Live effects</h2><div class="pn kr" id="fx"></div>
 
-<div id="kbhead"><h2 class="sec">Keyboard</h2><button id="minitoggle" aria-expanded="false" aria-label="Show mini controller" title="Show mini controller"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg></button><div id="mini" role="group" aria-label="Mini keyboard" hidden><span class="grip" title="Drag to move">&#10303;</span><span id="minikeys" style="display:contents"></span><button class="x" aria-label="Minimize mini controller" title="Minimize">&#10005;</button></div></div><div id="unit"><div id="deck"><p id="name" role="status">Ready</p><button id="midiconnect"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><g fill="currentColor"><circle cx="6" cy="12" r="1.5"/><circle cx="8" cy="7.8" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="16" cy="7.8" r="1.5"/><circle cx="18" cy="12" r="1.5"/><rect x="10" y="18.5" width="4" height="3"/></g></svg>Connect MIDI</button><button id="midilearn" aria-pressed="false">Assign pads and knobs</button><button id="bankb" aria-pressed="false">Learn bank B (loops)</button><button id="midireset">Reset pads</button></div><div id="presets" role="group" aria-label="Body presets"></div><div class="bar"><label>Scale <span id="slot"></span></label><label>Register <select id="oct"><option value="0.5">Low</option><option value="1" selected>Middle</option><option value="2">High</option></select></label></div><div id="keylight" class="bar"><span>Key light</span></div><div id="pads"></div></div></main><footer>Hesam Abedi 2026 ©</footer>
+<div id="kbhead"><h2 class="sec">Keyboard</h2><button id="minitoggle" aria-expanded="false" aria-label="Show mini controller" title="Show mini controller"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg></button><div id="mini" role="group" aria-label="Mini keyboard" hidden><span class="grip" title="Drag to move">&#10303;</span><span id="minikeys" style="display:contents"></span><button class="x" aria-label="Minimize mini controller" title="Minimize">&#10005;</button></div></div><div id="unit"><div id="deck"><p id="name" role="status">Ready</p><button id="midiconnect"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><g fill="currentColor"><circle cx="6" cy="12" r="1.5"/><circle cx="8" cy="7.8" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="16" cy="7.8" r="1.5"/><circle cx="18" cy="12" r="1.5"/><rect x="10" y="18.5" width="4" height="3"/></g></svg>Connect MIDI</button><button id="midilearn" aria-pressed="false">Assign pads and knobs</button><button id="bankb" aria-pressed="false">Learn bank B (loops)</button><button id="midireset">Reset pads</button></div><details id="kbar" hidden><summary>Pad knobs</summary><div class="pn kr" id="shape"></div><div class="pn kr" id="dshape"></div></details><div id="presets" role="group" aria-label="Body presets"></div><div class="bar"><label>Scale <span id="slot"></span></label><label>Register <select id="oct"><option value="0.5">Low</option><option value="1" selected>Middle</option><option value="2">High</option></select></label></div><div id="keylight" class="bar"><span>Key light</span></div><div id="pads"></div></div></main><footer>Hesam Abedi 2026 ©</footer>
 <script>
 'use strict';
+class PadEngine{
+  /* Real-time synthesis, no samples. Layer: [wave, ratio, level, cents, pan, decay(0=sustain), fmRatio, fmIndex, fmDecay] */
+  static presets={
+   "Glass":{a:.012,r:2.8,cut:9000,rev:.5,cho:.35,layers:[['sine',1,.5,-4,-.35,0,3.5,1.4,.5],['sine',1,.5,5,.35,0,2,.5,1.2],['sine',2.003,.16,3,.2,2.5],['sine',2.76,.16,0,-.6,.9],['sine',5.4,.07,0,.6,.35],['triangle',.5,.12,0,0,0]]},
+   "Tine keys":{a:.004,r:.5,cut:6500,rev:.22,cho:.45,layers:[['sine',1,.6,-3,-.3,3,1,1.8,.6],['sine',1,.5,4,.3,2.4,1,1.1,.9],['sine',1,.14,0,0,.4,14,1.2,.08]]},
+   "Analog strings":{a:.45,r:1.5,cut:2600,rev:.35,cho:.8,layers:[['sawtooth',1,.34,-9,-.6,0],['sawtooth',1,.34,8,.6,0],['square',.5,.16,0,0,0],['sawtooth',2,.08,4,.2,0]]},
+   "Brass swell":{a:.14,r:.9,cut:3200,env:.2,et:.22,q:1.4,rev:.3,cho:.3,vib:6,layers:[['sawtooth',1,.42,-7,-.4,0],['sawtooth',1,.42,7,.4,0],['square',1,.12,0,0,0]]},
+   "Supersaw":{a:.03,r:.9,cut:7500,rev:.35,cho:.2,layers:[-24,-15,-7,0,7,15,24].map((c,i)=>['sawtooth',1,c?.17:.3,c,(i-3)/4,0]).concat([['sine',.5,.25,0,0,0]])},
+   "Air choir":{a:.6,r:2,cut:5000,rev:.55,cho:.6,vib:11,formant:1,layers:[['sawtooth',1,.4,-11,-.5,0],['sawtooth',1,.4,10,.5,0],['sawtooth',1,.3,0,0,0]]},
+   /* root, 5th, octave: a 5th below and a 4th above the middle voice; three singers on each */
+   "Choir 4ths & 5ths":{a:.7,r:2.4,cut:4200,rev:.65,cho:.35,formant:1,ens:14,breath:.05,layers:[1,1.4983,2].flatMap((n,i)=>[-9,0,8].map((c,j)=>['sawtooth',n,[.2,.16,.11][i],c,(j-1)*.6+(i-1)*.15]))},
+   /* open chord with no 3rd, so it suits major and minor: basses, strings, horns, flute */
+   "Soft orchestra":{a:1.1,r:2.8,cut:1900,rev:.6,cho:.55,ens:7,breath:.012,layers:[['triangle',.5,.3,0,0],['sawtooth',1,.13,-8,-.7],['sawtooth',1,.13,7,-.4],['sawtooth',1.4983,.11,-6,.4],['sawtooth',1.4983,.11,8,.7],['triangle',2,.16,-4,-.2],['sawtooth',2.2449,.05,5,.3],['sine',2.9966,.07,0,.15]]},
+   "Pizzicato":{a:.003,r:1,cut:3200,env:3,et:.05,rev:.3,cho:.25,hit:[.25,1800,.012],layers:[['sawtooth',1,.6,-4,-.3,.13],['triangle',1,.6,5,.3,.22]]},
+   "Staccato strings":{a:.025,r:.3,len:.16,cut:3800,rev:.35,cho:.5,hit:[.12,2500,.03],layers:[['sawtooth',1,.4,-10,-.6],['sawtooth',1,.4,9,.6],['sawtooth',2,.12,3,0]]},
+   "Tremolo strings":{a:.2,r:.9,cut:3400,rev:.45,cho:.7,trem:11,layers:[['sawtooth',1,.4,-11,-.6],['sawtooth',1,.4,10,.6],['sawtooth',.5,.2,0,0]]},
+   "Col legno":{a:.001,r:.4,cut:5000,rev:.3,cho:.15,hit:[1.2,2200,.018],layers:[['triangle',1,.35,0,-.2,.05],['sine',2.7,.25,0,.3,.03]]},
+   "Brass stabs":{a:.035,r:.35,len:.3,cut:2600,env:.3,et:.06,q:1.6,rev:.35,cho:.25,layers:[['sawtooth',1,.4,-8,-.4],['sawtooth',1,.4,8,.4],['sawtooth',.5,.25,0,0]]},
+   "Harp":{a:.002,r:2.5,cut:4500,env:2,et:.2,rev:.45,cho:.15,hit:[.1,3000,.008],layers:[['triangle',1,.7,0,-.2,1.1],['sine',2,.25,2,.2,.6],['sine',3,.1,0,0,.3]]},
+   "Marimba":{a:.002,r:1,cut:6000,rev:.25,cho:.05,hit:[.3,900,.01],layers:[['sine',1,.9,0,0,.4],['sine',3.93,.25,0,.3,.07],['sine',9.2,.08,0,-.3,.02]]},
+   "Timpani":{a:.003,r:1.8,cut:1400,rev:.5,cho:.05,hit:[.7,200,.05],layers:[['sine',.5,.9,0,0,.9],['sine',.75,.4,0,-.3,.5],['sine',.99,.25,0,.3,.35]]},
+   "Glockenspiel":{a:.001,r:2.5,cut:14000,rev:.4,cho:.1,hit:[.12,6000,.005],layers:[['sine',2,.6,0,-.2,1.2],['sine',5.51,.2,0,.3,.4],['sine',10.8,.07,0,0,.12]]},
+   "Warm analog":{a:.25,r:1.6,cut:900,env:2.4,et:.8,q:2,rev:.3,cho:.4,layers:[['sawtooth',1,.38,-6,-.35,0],['sawtooth',1,.38,6,.35,0],['square',.5,.22,0,0,0]]}};
+  static shape={attack:1,release:1,bright:1,space:1};
+  constructor(ctx,destination=ctx.destination){
+    this.ctx=ctx;this.voices=new Map();this.x=PadEngine.shape;
+    const g=v=>{const n=ctx.createGain();n.gain.value=v;return n};
+    this.input=g(1);const out=g(.9),lim=ctx.createDynamicsCompressor();
+    lim.threshold.value=-10;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.003;lim.release.value=.2;
+    out.connect(lim).connect(destination);this.input.connect(out);
+    const sr=ctx.sampleRate,len=Math.floor(sr*3.5),buf=ctx.createBuffer(2,len,sr),verb=ctx.createConvolver(),pre=ctx.createDelay(.1);
+    for(let c=0;c<2;c++){const d=buf.getChannelData(c);let y=0;for(let i=0;i<len;i++){const x=i/len;y+=(Math.random()*2-1-y)*(.85-.7*x);d[i]=y*Math.exp(-6*x)}}
+    verb.buffer=buf;pre.delayTime.value=.025;this.wet=g(.4);this.input.connect(pre).connect(verb).connect(this.wet).connect(out);
+    this.chorus=g(.3);this.input.connect(this.chorus);
+    [[.011,.33,-.9],[.017,.47,.9]].forEach(([t,rate,pan])=>{const d=ctx.createDelay(.1),l=ctx.createOscillator(),a=g(.0028),s=ctx.createStereoPanner();
+      d.delayTime.value=t;l.frequency.value=rate;s.pan.value=pan;l.connect(a).connect(d.delayTime);l.start();this.chorus.connect(d).connect(s).connect(out)});
+    this.load("Glass");
+  }
+  load(name){this.p=PadEngine.presets[name]||PadEngine.presets.Glass;const t=this.ctx.currentTime;
+    this.wet.gain.setTargetAtTime(this.p.rev*this.x.space,t,.05);this.chorus.gain.setTargetAtTime(this.p.cho,t,.05)}
+  noteOn(midi,id=midi,vel=.8){
+    this.noteOff(id);if(this.voices.size>=10)this.noteOff(this.voices.keys().next().value);
+    const c=this.ctx,x=this.x,p=this.p,t=c.currentTime,f=440*Math.pow(2,(midi-69)/12),top=c.sampleRate*.45,nodes=[],oscs=[];
+    const add=n=>{nodes.push(n);return n},g=v=>{const n=add(c.createGain());n.gain.value=v;return n};
+    const osc=(type,hz)=>{const o=add(c.createOscillator());o.type=type;o.frequency.value=hz;oscs.push(o);return o};
+    const amp=g(0),filter=add(c.createBiquadFilter()),cut=Math.min(top,x.bright*p.cut*Math.pow(f/261.6,.35)*(.6+.5*vel));
+    filter.type='lowpass';filter.Q.value=p.q||.5;filter.frequency.setValueAtTime(Math.min(top,cut*(p.env||1)),t);filter.frequency.setTargetAtTime(cut,t,p.et||.1);
+    amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(.22*(.35+.65*vel),t+p.a*x.attack);
+    if(p.len)amp.gain.setTargetAtTime(0,t+p.a*x.attack+p.len*x.release,.05);
+    let vib;if(p.vib){vib=g(0);vib.gain.setTargetAtTime(p.vib,t+.3,.4);osc('sine',5.1).connect(vib)}
+    p.layers.forEach(([w,ratio,level,cents,pan,decay,fr,fi,fd])=>{
+      const hz=f*ratio;if(hz>top)return;
+      const o=osc(w,hz),l=g(level),s=add(c.createStereoPanner());o.detune.value=cents;s.pan.value=pan;
+      if(vib)vib.connect(o.detune);
+      if(p.ens){const d=g(0);d.gain.setTargetAtTime(p.ens,t+.2,.5);osc('sine',4.6+Math.random()*1.3).connect(d).connect(o.detune)} /* each player drifts on their own */
+      if(decay)l.gain.setTargetAtTime(0,t+p.a*x.attack,x.release*decay*Math.min(1.6,Math.sqrt(261.6/f)));
+      if(fr&&f*fr<top){const depth=g(0),index=fi*(.4+.75*vel)*Math.min(1,700/f);
+        depth.gain.setValueAtTime(hz*index,t);depth.gain.setTargetAtTime(hz*index*.2,t,fd);osc('sine',f*fr).connect(depth).connect(o.frequency)}
+      o.connect(l).connect(s).connect(filter)});
+    if(p.breath){const n=add(c.createBufferSource()),b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);
+      for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;n.buffer=b;n.loop=true;n.connect(g(p.breath)).connect(filter);oscs.push(n)}
+    if(p.hit){const[lv,hz,tau]=p.hit,n=add(c.createBufferSource()),b=c.createBuffer(1,c.sampleRate/2,c.sampleRate),d=b.getChannelData(0),bp=add(c.createBiquadFilter()),e=g(lv*(.4+vel));
+      for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;n.buffer=b;n.loop=true;bp.type='bandpass';bp.frequency.value=hz;bp.Q.value=1.2;e.gain.setTargetAtTime(0,t+.005,tau);n.connect(bp).connect(e).connect(filter);oscs.push(n)}
+    if(p.formant)[[650,1],[1080,.6],[2650,.35]].forEach(([hz,k])=>{const b=add(c.createBiquadFilter());b.type='bandpass';b.frequency.value=hz;b.Q.value=7;filter.connect(b).connect(g(k*3)).connect(amp)});
+    else filter.connect(amp);
+    let tail=amp;if(p.trem){tail=g(.6);osc('triangle',p.trem).connect(g(.4)).connect(tail.gain);amp.connect(tail)}
+    tail.connect(this.input);oscs.forEach(o=>o.start(t));
+    oscs[0].onended=()=>nodes.forEach(n=>n.disconnect());
+    this.voices.set(id,{amp,oscs,release:p.r*x.release});
+  }
+  noteOff(id){const v=this.voices.get(id);if(!v)return;this.voices.delete(id);const t=this.ctx.currentTime,g=v.amp.gain;
+    if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else{g.cancelScheduledValues(t);g.setValueAtTime(g.value,t)}
+    g.setTargetAtTime(0,t,v.release/5);v.oscs.forEach(o=>o.stop(t+v.release*1.5));}
+  allOff(){[...this.voices.keys()].forEach(k=>this.noteOff(k))}
+}
+
 /* Sound code below is copied from the E-Barbat and E-Percussion pages. */
 function BarbatModel(sr){
  const N=4096,P={size:1,skin:.55,ring:.5,buzz:.13,bloom:.2,vib:22,vibOn:0,bend:0,auto:.35,pick:0,bm:1,len:1,modes:[[110,18,1,.8]]};
@@ -480,7 +557,7 @@ class Loop extends AudioWorkletProcessor{
 registerProcessor('loop',Loop);
 registerProcessor('tap',class extends AudioWorkletProcessor{process([i]){if(i[0])this.port.postMessage([i[0].slice(),(i[1]||i[0]).slice()]);return true}});
 }
-let clock={M:0},C,loop,src,fx={},views=[],perf=null,mic,oct=0,bpm=90;
+let clock={M:0},C,loop,src,fx={},views=[],perf=null,mic,oct=0,bpm=90,aurora=null;
 const send=(...m)=>loop&&loop.port.postMessage(m);
 const gain=(v,...to)=>{const g=C.createGain();g.gain.value=v;to.forEach(t=>g.connect(t));return g};
 async function start(){
@@ -513,15 +590,17 @@ const tempo=v=>{bpm=v;$('#bpm').textContent=v;if(!C)return;const m=meter(),b=Mat
 const SC={Shur:[0,1.5,3,5,7,8,10],Homayun:[0,1.5,4,5,7,8,10],Chahargah:[0,1,4,5,7,8,11],Mahur:[0,2,4,5,7,9,11],Esfahan:[0,1.5,3,5,7,9,10]};
 const EP={'Warm tine':[1,1.6,1.8],'Reed':[2,1.2,1.4],'Bell':[3.5,2,2.5],'Soft felt':[1,.5,1]};
 async function source(){
- const s=$('#src').value,p=$('#preset');
- const list=s==='E-Barbat'?EBarbat.names:s==='E-Percussion'?EDrum.names:s==='E-Piano'?Object.keys(EP):['Live input'];
- p.replaceChildren(...list.map(n=>new Option(n)));if(s==='E-Barbat')p.value='Sallaneh';keys();mark();
+ const s=$('#src').value,p=$('#preset');const pad=s==='Aurora Pad',drum=s==='E-Percussion';$('#kbar').hidden=!pad&&!drum;$('#shape').hidden=!pad;$('#dshape').hidden=!drum;$('#kbar summary').textContent=pad?'Pad knobs':'Drum knobs';
+ const list=s==='E-Barbat'?EBarbat.names:s==='E-Percussion'?EDrum.names:s==='E-Piano'?Object.keys(EP):s==='Aurora Pad'?Object.keys(PadEngine.presets):['Live input'];
+ p.replaceChildren(...list.map(n=>new Option(n)));if(s==='E-Barbat')p.value='Sallaneh';if(s==='Aurora Pad')p.value='Glass';keys();mark();
  if(!C)return;
  if(mic){mic.node.disconnect();mic.stream.getTracks().forEach(t=>t.stop());mic=null}
+ if(aurora)aurora.allOff();
  send('set','lat',0);fx.mon.gain.value=1;
  try{
+  if(s==='Aurora Pad'){if(!aurora)aurora=new PadEngine(C,src);aurora.load(p.value)}
   if(s==='E-Barbat'){await EBarbat.load(C,src);EBarbat.body(p.value);EBarbat.tune(130.81,SC[$('#scale').value].map(x=>x*100))}
-  if(s==='E-Percussion'){await EDrum.load(C,src);EDrum.sound(p.value)}
+  if(s==='E-Percussion'){await EDrum.load(C,src);EDrum.sound(p.value);DK?.forEach(f=>f())}
   if(s==='Mic'){const stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:$('#dev').value?{exact:$('#dev').value}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
    mic={stream,node:C.createMediaStreamSource(stream)};mic.node.connect(src);devices();say('Live input: '+stream.getAudioTracks()[0].label);fx.mon.gain.value=on('#mon')?1:0;
    send('set','lat',Math.round(C.sampleRate*((C.outputLatency||0)+C.baseLatency)/2))}
@@ -601,14 +680,14 @@ for(const [row,list] of [[3,'vib:1 tek:3 damp:6 srz:8 dorrab:10 shallal:12 grace
 const ROWS=['qwertyuiop','asdfghjkl','zxcvbnm'];
 const rowPlace=k=>{const r=ROWS.findIndex(x=>x.includes(k));return[r+1,(ROWS[r].indexOf(k)*2+[1,2,4][r])+' / span 2']};
 const btn={},active={},held={},pending={};let riz=null,last=0;
-const isDrum=()=>$('#src').value==='E-Percussion',isLute=()=>$('#src').value==='E-Barbat';
+const isDrum=()=>$('#src').value==='E-Percussion',isLute=()=>$('#src').value==='E-Barbat',isAurora=()=>$('#src').value==='Aurora Pad';
 const semi=d=>SC[$('#scale').value][d%7]+12*Math.floor(d/7);
 const note=x=>{const r=Math.ceil(x);return NM[r%12]+(r===x?'':' koron')};
 /* pad list: [id, computer key, label, hold, row, column, colour] */
 function list(){
  if(isDrum())return Object.entries(DRUM).map(([k,[id,label]])=>[id,k,label,/trill|rub|shellroll|rumble/.test(id),...(k===' '?[4,'6 / span 10']:rowPlace(k)),PHUE[id]]);
  const c=LIGHTS[light]||LIGHTS.Blue;
- return Object.entries(lute.S).filter(([id])=>isLute()||id[0]==='n'&&'n'in lute.S[id]||id==='riz').map(([id,q])=>{const n='n'in q;
+ return Object.entries(lute.S).filter(([id])=>isLute()||id[0]==='n'&&'n'in lute.S[id]||(id==='riz'&&!isAurora())).map(([id,q])=>{const n='n'in q;
   return[id,q.key,n?note(semi(q.n)):q.label,q.hold,...(n?rowPlace(q.key):id==='riz'?[4,'6 / span 10']:PLACE[id]),c[(n?q.n:0)%c.length]]})}
 function keys(){Object.keys(active).forEach(up);
  $('#pads').replaceChildren(...list().map(([id,key,label,hold,row,col,hue])=>{const b=btn[id]=document.createElement('button');b.id='p-'+id;b.className=hold?'hold':'';
@@ -623,6 +702,7 @@ async function down(id,v){pending[id]=1;await start();const b=btn[id];if(!pendin
  $('#name').textContent=b.dataset.label;$('#name').style.setProperty('--hue',b.style.getPropertyValue('--c'));
  if(isDrum())return EDrum.down(id,v??.7);
  if(isLute())return lute.down(id,v);
+ if(isAurora()){const midi=48+semi(lute.S[id].n)+12*Math.log2(+$('#oct').value);aurora.noteOn(midi,id,v??.8);return}
  if(id==='riz'){clearInterval(riz);riz=setInterval(()=>voice(last,.5),85);return}
  last=lute.S[id].n;voice(last,v??.7)}
 function voice(d,v){off(d);const [ratio,ix,len]=EP[$('#preset').value],f=130.81*$('#oct').value*2**(semi(d)/12),t=C.currentTime,o=C.createOscillator(),m=C.createOscillator(),mg=C.createGain(),g=gain(0,src);
@@ -630,6 +710,7 @@ function voice(d,v){off(d);const [ratio,ix,len]=EP[$('#preset').value],f=130.81*
  m.connect(mg);mg.connect(o.frequency);o.connect(g);g.gain.linearRampToValueAtTime(v*.3,t+.008);g.gain.setTargetAtTime(0,t+.008,len);o.start();m.start();held[d]={g,o,m}}
 function off(d){const h=held[d];if(h){const t=C.currentTime;h.g.gain.cancelScheduledValues(t);h.g.gain.setTargetAtTime(0,t,.08);h.o.stop(t+.6);h.m.stop(t+.6);delete held[d]}}
 function up(id){delete pending[id];if(!active[id])return;delete active[id];btn[id]?.classList.remove('on');
+ if(isAurora()){aurora?.noteOff(id);return}
  if(id in lute.S&&!isDrum()){lute.up(id);if(id==='riz'){clearInterval(riz);off(last)}else if('n'in lute.S[id])off(lute.S[id].n)}else EDrum.up(id)}
 function knob(box,name,val,apply,aria=name){const e=document.createElement('div');e.className='k';e.tabIndex=0;e.role='slider';e.ariaLabel=aria;e.innerHTML=name+'<div class="dial"></div><span></span>';
  let n=val,y,n0;const set=x=>{if(e.lock?.())return say('Tempo is locked while loops exist. Clear all loops to change it.');n=Math.max(0,Math.min(1,x));e.style.setProperty('--a',n*270+'deg');e.lastChild.textContent=Math.round(n*100);e.ariaValueNow=Math.round(n*100);apply(n)};
@@ -714,7 +795,10 @@ els.forEach((d,i)=>d.addEventListener('pointerdown',e=>{if(learning||e.button||e
  const end=()=>{d.classList.remove('drag');removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);try{localStorage.setItem('lps-order',JSON.stringify(order))}catch(e){}};
  addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end)}));
 let sel=null;const TK=['Level','Pan','Input','Cutoff','Reverb','Echo'];
-function pick(i){sel=i;els.forEach((d,n)=>d.classList.toggle('sel',n===i));$('#name').textContent=i===null?'Controller knobs: Live effects':'Controller knobs: Loop '+['I','II','III','IV','V','VI'][i]}
+const GROUPS={shape:['Pad Attack','Pad Length','Pad Brightness','Pad Space'],dshape:['Drum Damp','Drum Press']};
+function pick(i){sel=i;els.forEach((d,n)=>d.classList.toggle('sel',n===i));
+ for(const[id,on]of[['#meters','mixer'],['#shape','shape'],['#dshape','dshape']])$(id)?.classList.toggle('pick',i===on);
+ $('#name').textContent='Controller knobs: '+(i===null?'Live effects':i==='mixer'?'Loop mixer levels':i==='shape'?'Aurora Pad':i==='dshape'?'Drums':'Loop '+['I','II','III','IV','V','VI'][i])}
 els.forEach((d,i)=>{d.addEventListener('pointerdown',e=>{if(!e.target.closest('h2')||d.firstElementChild!==e.target)pick(i)});d.firstElementChild.onclick=()=>pick(sel===i?null:i)});
 const tags=[...Array(6)].map(()=>new Set()),was=Array(6).fill('empty');
 const sourceName=()=>$('#src').value==='Mic'?'Mic: '+(mic?.stream.getAudioTracks()[0].label||'input'):$('#src').value+' · '+$('#preset').value;
@@ -801,8 +885,18 @@ async function openSession(file){await start();try{
 $('#save').onclick=()=>ask('session');$('#open').onclick=()=>$('#file').click();
 $('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openSession(f)};
 $('#scale').replaceChildren(...Object.keys(SC).map(n=>new Option(n)));
+for(const[k,n]of[['attack','Attack'],['release','Length'],['bright','Brightness'],['space','Space']])
+ knob($('#shape'),n,.5,v=>{PadEngine.shape[k]=4**(2*v-1);if(aurora&&k==='space')aurora.load($('#preset').value)},'Pad '+n);
+var DK=[['Damp','damp',1],['Press','press',.6]].map(([n,k,m])=>knob($('#dshape'),n,0,v=>EDrum.raw()?.set(k,v*m),'Drum '+n));
+const barGroup=()=>$('#src').value==='Aurora Pad'?'shape':$('#src').value==='E-Percussion'?'dshape':null;
+$('#kbar').addEventListener('toggle',()=>{if($('#kbar').open&&barGroup())pick(barGroup());else if(GROUPS[sel])pick(null)});
+$('#src').addEventListener('change',()=>{if($('#kbar').open&&barGroup())pick(barGroup());else if(GROUPS[sel])pick(null)});
+for(const id of['shape','dshape'])$('#'+id).addEventListener('pointerdown',()=>pick(id),true);
+$('#fx').addEventListener('pointerdown',e=>{if(e.target.closest('#meters .cols'))pick('mixer');else if(e.target.closest('.k'))pick(null)},true);
+$('#meters')?.addEventListener('pointerdown',e=>{if(e.target.closest('.cols')&&!$('#fx').contains(e.target))pick('mixer')},true);
+$('#kbar summary').addEventListener('click',e=>e.currentTarget.blur());
 $('#src').onchange=async()=>{await start();source()};
-$('#preset').onchange=()=>{const s=$('#src').value,v=$('#preset').value;if(!C)return;if(s==='E-Barbat')EBarbat.body(v);if(s==='E-Percussion')EDrum.sound(v)};
+$('#preset').onchange=()=>{const s=$('#src').value,v=$('#preset').value;if(!C)return;if(s==='E-Barbat')EBarbat.body(v);if(s==='E-Percussion')EDrum.sound(v);if(s==='Aurora Pad'&&aurora)aurora.load(v)};
 $('#scale').onchange=()=>{keys();EBarbat.tune(130.81,SC[$('#scale').value].map(x=>x*100))};
 const code=e=>({ShiftLeft:'shift',AltLeft:'alt',Quote:"'",Minus:'-',BracketLeft:'[',BracketRight:']',Space:' ',Equal:'=',Comma:',',Period:'.',Slash:'/',Semicolon:';'}[e.code]||e.code.replace(/^(Key|Digit)/,'').toLowerCase());
 const byKey=k=>[...$('#pads').children].find(b=>b.dataset.key===k)?.id.slice(2);
@@ -853,7 +947,8 @@ $('#bankb').onclick=async()=>{if(bank){endBank();$('#name').textContent='Ready';
 async function onMidi({data:[st,n,v],target:port,timeStamp}){const type=st&240,ch=st&15,key=ch+':'+n;
  if(twin(type,n,v,port?.id,timeStamp))return;
  if(type===176){if(sel!==null&&!learning){const all=document.querySelectorAll('.k'),a=all[pmap['c'+key]],slot=a?KNOBS.indexOf(a.ariaLabel):n-70;
-   if(slot>=0&&slot<8){if(slot<6)turn(knobEl(`Track ${sel+1} ${TK[slot]}`),v/127);return}}
+   if(slot>=0&&slot<(typeof sel==='number'||sel==='mixer'?8:6)){const name=typeof sel==='number'?TK[slot]&&`Track ${sel+1} ${TK[slot]}`:sel==='mixer'?slot<6&&`Track ${slot+1} Level`:GROUPS[sel][slot];
+    if(name)turn(knobEl(name),v/127);if(slot<6)return}}
   if(learning&&kt){pmap['c'+key]=[...document.querySelectorAll('.k')].indexOf(kt);keep();$('#name').textContent='Knob assigned';kt=null;return}
   const i=pmap['c'+key];if(i!==undefined)return turn(document.querySelectorAll('.k')[i],v/127);
   if(n>=70&&n<78)return turn(knobEl(KNOBS[n-70]),v/127);if(n===7)return turn(knobEl('Master'),v/127);
@@ -881,7 +976,7 @@ $('#midireset').onclick=()=>{endBank();pmap={};try{localStorage.removeItem('lps-
 for(const n in LIGHTS){const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',n===light);
  b.onclick=()=>{light=n;try{localStorage.setItem('barbat-keylight',n)}catch(e){}[...$('#keylight').querySelectorAll('button')].forEach(x=>x.setAttribute('aria-pressed',x===b));keys()};$('#keylight').append(b)}
 $('#slot').append($('#scale'));
-$('#oct').onchange=()=>{lute.release();EBarbat.tune(130.81*$('#oct').value,SC[$('#scale').value].map(x=>x*100))};
+$('#oct').onchange=()=>{lute.release();aurora?.allOff();EBarbat.tune(130.81*$('#oct').value,SC[$('#scale').value].map(x=>x*100))};
 source();
 </script>
 <script src="drum-kits.js"></script>
@@ -922,6 +1017,7 @@ source();
 #meters .lv .dial::before{inset:4px}
 #meters .lv .dial::after{left:18px;top:6px;height:10px;transform-origin:1px 13px}
 #meters.off .col>i{opacity:.05}
+#kbar .pn.pick,#meters.pick{outline:2px solid var(--hot);outline-offset:2px}
 </style>
 <script>
 /* a one-line keyboard docked beside the Keyboard title, minimized on every launch; drag it to float. It plays the same pads as the big one */
