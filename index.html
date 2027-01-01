@@ -84,7 +84,7 @@ main{max-width:none;margin:0}body{padding-left:clamp(12px,2vw,28px);padding-righ
 </head><body>
 <nav id="sitenav" aria-label="Site"><a href="/index.html">Home</a><a href="/sound.html">Sounds and Noises</a><a href="/research.html">Research</a><a class="active" href="/sonic-toolbox.html">Sonic Toolbox</a><a href="/radif-digital-studio/">Radif Studio</a><a href="/contact.html">Contact</a></nav>
 <main><header><h1><span style="display:block;font-size:.5em;letter-spacing:.06em;color:var(--dim)">Hesam Abedi</span>Loopstation</h1></header>
-<div id="top"><section class="pn grp"><h2>Sound source</h2><div class="bar"><div class="bar" id="aup" role="group" aria-label="Source presets"></div><button id="power">Start audio</button><select id="src" aria-label="Source"><option>E-Barbat</option><option>E-Percussion</option><option>E-Piano</option><option value="Aurora Pad">Aurora Pad</option><option value="Mic">Mic / interface</option></select><select id="preset" aria-label="Preset"></select><select id="scale" aria-label="Scale"></select><select id="dev" aria-label="Microphone or interface input"><option value="">Default input</option></select><button id="mon" aria-pressed="false">Hear my mic</button><span class="tip">No delay: use your interface’s direct monitoring.</span></div></section><section class="pn grp"><h2>Loop control</h2><div class="bar"><button id="all">Play / stop all loops</button><button id="q" aria-pressed="true">Loop sync</button><button id="click" aria-pressed="false">Metronome</button><button id="tap">Tap tempo <b id="bpm">90</b></button><select id="meter" aria-label="Time signature"><option value="4|2">2/4</option><option value="4|3">3/4</option><option value="4|4" selected>4/4</option><option value="8|3,2">5/8 (3+2)</option><option value="8|2,3">5/8 (2+3)</option><option value="8|3,3">6/8 (3+3)</option><option value="8|2,2,3">7/8 (2+2+3)</option><option value="8|3,2,2">7/8 (3+2+2)</option><option value="8|3,3,2">8/8 (3+3+2)</option></select><div><div id="tk"></div><div id="dots" aria-hidden="true"></div></div></div></section><section class="pn grp"><h2>Record and export</h2><div class="bar"><button id="perf" aria-pressed="false" aria-label="Record performance"></button><span>Record performance</span><button id="stems">Bounce stems</button><button id="mixdown">Bounce stereo mix</button><button id="save">Save session</button><button id="open">Open session</button><input type="file" id="file" hidden></div></section></div>
+<div id="top"><section class="pn grp"><h2>Sound source</h2><div class="bar"><div class="bar" id="aup" role="group" aria-label="Source presets"></div><button id="power">Start audio</button><select id="src" aria-label="Source"><option>E-Barbat</option><option>E-Percussion</option><option>E-Piano</option><option value="Aurora Pad">E-Pad</option><option value="Mic">Mic / interface</option></select><select id="preset" aria-label="Preset"></select><select id="scale" aria-label="Scale"></select><select id="dev" aria-label="Microphone or interface input"><option value="">Default input</option></select><button id="mon" aria-pressed="false">Hear my mic</button><span class="tip">No delay: use your interface’s direct monitoring.</span></div></section><section class="pn grp"><h2>Loop control</h2><div class="bar"><button id="all">Play / stop all loops</button><button id="q" aria-pressed="true">Loop sync</button><button id="click" aria-pressed="false">Metronome</button><button id="tap">Tap tempo <b id="bpm">90</b></button><select id="meter" aria-label="Time signature"><option value="4|2">2/4</option><option value="4|3">3/4</option><option value="4|4" selected>4/4</option><option value="8|3,2">5/8 (3+2)</option><option value="8|2,3">5/8 (2+3)</option><option value="8|3,3">6/8 (3+3)</option><option value="8|2,2,3">7/8 (2+2+3)</option><option value="8|3,2,2">7/8 (3+2+2)</option><option value="8|3,3,2">8/8 (3+3+2)</option></select><div><div id="tk"></div><div id="dots" aria-hidden="true"></div></div></div></section><section class="pn grp"><h2>Record and export</h2><div class="bar"><button id="perf" aria-pressed="false" aria-label="Record performance"></button><span>Record performance</span><button id="stems">Bounce stems</button><button id="mixdown">Bounce stereo mix</button><button id="save">Save session</button><button id="open">Open session</button><input type="file" id="file" hidden></div></section></div>
 <div id="st" role="status"></div>
 <h2 class="sec">Loopstation</h2><div id="tracks"></div><h2 class="sec">Live effects</h2><div class="pn kr" id="fx"></div>
 
@@ -560,7 +560,9 @@ registerProcessor('tap',class extends AudioWorkletProcessor{process([i]){if(i[0]
 let clock={M:0},C,loop,src,fx={},views=[],perf=null,mic,oct=0,bpm=90,aurora=null;
 const send=(...m)=>loop&&loop.port.postMessage(m);
 const gain=(v,...to)=>{const g=C.createGain();g.gain.value=v;to.forEach(t=>g.connect(t));return g};
-async function start(){
+let starting;
+function start(){if(starting)return starting.then(()=>C.resume());return starting=boot()}
+async function boot(){
  if(C)return C.resume();
  C=new AudioContext({latencyHint:'interactive'});
  await C.audioWorklet.addModule(URL.createObjectURL(new Blob(['('+engine+')()'],{type:'text/javascript'})));
@@ -583,7 +585,7 @@ async function start(){
  micOn.forEach((v,i)=>send('mic',i,v));
  loop.port.onmessage=({data})=>{if(data.view){views=data.view;clock=data;draw()}else bounce(data.dump,data.M)};
  send('set','q',on('#q'));send('set','click',on('#click'));tempo(bpm);
- $('#power').textContent='Audio on';await source();say('Ready. Press Rec on any track.')}
+ $('#power').textContent='Audio on';$('#power').classList.add('on');await source();say('Ready. Press Rec on any track.')}
 const on=s=>$(s).getAttribute('aria-pressed')==='true';
 const meter=()=>{const[u,g]=$('#meter').value.split('|'),G=g.split(',').map(Number);return{u:+u,n:G.reduce((a,b)=>a+b),acc:G.map((x,i)=>G.slice(0,i).reduce((a,b)=>a+b,0))}};
 const tempo=v=>{bpm=v;$('#bpm').textContent=v;if(!C)return;const m=meter(),b=Math.round(C.sampleRate*240/(v*m.u));send('set','beat',b);send('set','acc',m.acc);send('set','bar',b*m.n)};
@@ -798,10 +800,10 @@ let sel=null;const TK=['Level','Pan','Input','Cutoff','Reverb','Echo'];
 const GROUPS={shape:['Pad Attack','Pad Length','Pad Brightness','Pad Space'],dshape:['Drum Damp','Drum Press']};
 function pick(i){sel=i;els.forEach((d,n)=>d.classList.toggle('sel',n===i));
  for(const[id,on]of[['#meters','mixer'],['#shape','shape'],['#dshape','dshape']])$(id)?.classList.toggle('pick',i===on);
- $('#name').textContent='Controller knobs: '+(i===null?'Live effects':i==='mixer'?'Loop mixer levels':i==='shape'?'Aurora Pad':i==='dshape'?'Drums':'Loop '+['I','II','III','IV','V','VI'][i])}
+ $('#name').textContent='Controller knobs: '+(i===null?'Live effects':i==='mixer'?'Loop mixer levels':i==='shape'?'E-Pad':i==='dshape'?'Drums':'Loop '+['I','II','III','IV','V','VI'][i])}
 els.forEach((d,i)=>{d.addEventListener('pointerdown',e=>{if(!e.target.closest('h2')||d.firstElementChild!==e.target)pick(i)});d.firstElementChild.onclick=()=>pick(sel===i?null:i)});
 const tags=[...Array(6)].map(()=>new Set()),was=Array(6).fill('empty');
-const sourceName=()=>$('#src').value==='Mic'?'Mic: '+(mic?.stream.getAudioTracks()[0].label||'input'):$('#src').value+' · '+$('#preset').value;
+const sourceName=()=>$('#src').value==='Mic'?'Mic: '+(mic?.stream.getAudioTracks()[0].label||'input'):$('#src').value.replace('Aurora Pad','E-Pad')+' · '+$('#preset').value;
 const showTag=i=>els[i].querySelector('.tag').textContent=[...tags[i]].join(' + ');
 function label(s,i){if(s==='rec'||s==='dub')tags[i].add(micOn[i]?'Mic':sourceName());else if(s==='empty'&&was[i]!=='empty')tags[i].clear();was[i]=s;showTag(i)}
 function draw(){views.forEach(([s],i)=>label(s,i));$('#tap').setAttribute('aria-disabled',tempoLocked());$('#meter').disabled=tempoLocked();[...$('#dots').children].forEach((x,i)=>x.classList.toggle('lit',i===clock.bt));const c=count();views.forEach(([s,p,,pk],i)=>{const l=1+20*Math.log10(pk||1e-6)/48;[...els[i].querySelectorAll('.lamps i')].forEach((x,n)=>x.classList.toggle('lit',l*5>n+.25));if(metersOn){meter6(i,l);cols[i].classList.toggle('rec',s==='rec'||s==='dub')}els[i].querySelector('.micsw').classList.toggle('live',micOn[i]&&(s==='rec'||s==='dub'));const b=els[i].querySelector('.big');b.className='big '+s+(c&&c.left<=4&&s!=='stop'?' soon':'');b.style.setProperty('--p',c&&(s==='empty'||s==='arm')?c.p:p);
@@ -1035,5 +1037,74 @@ source();
  grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);const r=box.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
   grip.onpointermove=v=>{if(!pos){box.style.width=r.width+'px';box.classList.add('float')}pos={x:v.clientX-dx,y:v.clientY-dy};place()};grip.onpointerup=grip.onpointercancel=()=>{grip.onpointermove=null}};
  addEventListener('resize',()=>{if(pos)box.style.width=Math.min(parseFloat(box.style.width),innerWidth-8)+'px';place()});build();show(false)})();
+</script>
+<style>
+#top{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+#top .grp{margin:0;padding:6px 8px 8px;flex:7 1 0;min-width:440px}
+#top .grp+.grp{flex-grow:5;min-width:310px}
+#top .grp h2{font-size:11px;color:var(--dim);margin:0 0 6px;cursor:grab;touch-action:none}
+#top .grp h2::before{content:"\2807  "}
+#top .grp .bar,#top #aup{display:flex;flex-wrap:nowrap;gap:4px;align-items:flex-start;width:auto;margin:0;min-width:0}
+#top #aup{flex:5 1 0}
+#top .grp .bar>span,#top #power,#top #tap{display:none}
+.cell,#top .grp .bar button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;touch-action:none}
+#top .grp .bar button{position:relative;width:auto;height:76px;padding:8px 0 4px;justify-content:space-between}
+#top .grp button svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#top .cap{font-size:10.5px;letter-spacing:-.02em;line-height:1.2;white-space:nowrap}
+.cell{height:76px;justify-content:space-between;padding-bottom:4px}
+.cell>.cap{cursor:grab}
+#top .grp .cell select{width:100%;min-width:0;height:44px;margin-top:6px;padding:0 2px;font-size:11px}
+#top #q::after,#top #click::after,#top #mon::after{content:"";position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:#333d4f}
+#top #q[aria-pressed=true]::after,#top #click[aria-pressed=true]::after,#top #mon[aria-pressed=true]::after{background:#5fe08a;box-shadow:0 0 6px #5fe08a}
+#top .grp .bar #perf,#top .grp .bar #perf[aria-pressed=true]{border-radius:10px;background:#0c1221;border-width:1px}
+#top .grp .bar #perf[aria-pressed=true]{border-color:#e5484d;box-shadow:0 0 14px rgba(229,72,77,.6)}
+#tk .k{margin:0;font-size:0;width:52px;text-align:center}#tk .k span{font-size:11px}
+#tk .dial{width:44px;height:44px;margin:0 auto}#tk .dial::before{inset:4px}#tk .dial::after{left:21px;top:6px;height:12px;transform-origin:1px 16px}
+#top #dots{min-width:0;gap:3px;height:4px}#top #dots i{width:4px;height:4px}
+@media(max-width:600px){#top .grp,#top .grp+.grp{min-width:100%}#top .grp .bar,#top #aup{flex-wrap:wrap}#top .grp .bar button,.cell{flex-basis:56px}}
+</style>
+<script>
+(()=>{const P={
+ 'E-Barbat':'<path fill="currentColor" stroke="none" d="M9.5 9.5c-4 0-7 3.5-7 7.2 0 2.9 2 4.8 4.8 4.8 3.7 0 7.2-3 7.2-7l-1-3-2-2z"/><path stroke-width="2.4" d="M12 12l7.5-7.5"/><path d="M18.5 2.5l3 3"/><circle cx="8" cy="16" r="1.4" fill="#0c1221" stroke="none"/>',
+ 'E-Percussion':'<ellipse cx="12" cy="11" rx="8.5" ry="3"/><path d="M3.500 11v7c0 4 17 4 17 0v-7M8 13.800v7M16 13.800v7M3 3l8 7M21 3l-8 7"/>',
+ 'E-Piano':'<rect x="2" y="4" width="20" height="16" rx="1.5"/><path d="M7 13v7M12 13v7M17 13v7"/><path fill="currentColor" stroke="none" d="M5.300 4h3.400v9H5.300zM10.300 4h3.400v9h-3.400zM15.300 4h3.400v9h-3.400z"/>',
+ 'Aurora Pad':'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M5 12c2-5 4-5 6 0s4 5 6 0l2-2"/>',
+ 'Mic':'<rect fill="currentColor" stroke="none" x="8.500" y="2.500" width="7" height="12" rx="3.500"/><path d="M5 11a7 7 0 0014 0M12 18v3.500M8 21.500h8"/>',
+ 'mon':'<path d="M4 16v-4a8 8 0 0116 0v4"/><path fill="currentColor" stroke="none" d="M3 14h4.500v7H5a2 2 0 01-2-2zM16.500 14H21v5a2 2 0 01-2 2h-2.500z"/>',
+ 'play':'<path fill="currentColor" stroke="none" d="M1.500 6.500l8 5.500-8 5.500zM11 6.500h2.200v11H11zM14.400 6.500h2.200v11h-2.200zM18 9h5v6h-5z"/>',
+ 'q':'<path d="M7 7h10a5 5 0 010 10h-4M9 17H7A5 5 0 017 7M15.500 14l-3 3 3 3"/>',
+ 'click':'<path d="M8.500 3h7l3.500 18H5zM6.500 16h11M12 16l6-11"/>',
+ 'rec':'<circle cx="12" cy="12" r="7.500" fill="#e5484d" stroke="none"/>',
+ 'stems':'<path stroke-width="2.6" d="M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4"/>',
+ 'mixdown':'<path d="M3 5h5l8 7h6M3 19h5l8-7M19 9l3 3-3 3"/>',
+ 'save':'<path d="M12 3v11M8 10l4 4 4-4M4 15v5h16v-5"/>',
+ 'open':'<path d="M3 19V5h6l2 2.500h8V10M3 19l3-9h16l-3 9z"/>'};
+const $$=id=>document.getElementById(id);
+const cap=t=>{const c=document.createElement('span');c.className='cap';c.textContent=t;return c};
+const set=(b,key,name,tip=name)=>{b.title=tip;b.setAttribute('aria-label',tip);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+P[key]+'</svg>';b.append(cap(name))};
+const short={'E-Barbat':'E-Barbat','E-Percussion':'E-Percussion','E-Piano':'E-Piano','Aurora Pad':'E-Pad','Mic':'Mic'};
+for(const b of document.querySelectorAll('#aup button'))set(b,b.dataset.v,short[b.dataset.v]);
+for(const[id,icon,name,tip]of[['mon','mon','Monitor','Hear my mic (for no delay, use your interface’s direct monitoring)'],['all','play','Play / stop'],['q','q','Sync'],['click','click','Metronome'],['perf','rec','Record','Record performance'],['stems','stems','Stems','Bounce stems'],['mixdown','mixdown','Mix','Bounce stereo mix'],['save','save','Save','Save session'],['open','open','Open','Open session']])set($$(id),icon,name,tip);
+const cell=(el,name)=>{const c=document.createElement('div');c.className='cell';el.replaceWith(c);c.append(el,cap(name))};
+cell($$('dev'),'Input');cell($$('meter'),'Meter');cell($$('tk').parentNode,'Tempo');
+/* drag to reorder: sections by their title, controls by their button or name; the order is remembered */
+const lists=[$$('top'),$$('aup'),...document.querySelectorAll('#top .grp > .bar')];
+const key=el=>el.id||el.dataset.v||el.querySelector('[id]')?.id||el.querySelector('h2')?.textContent;
+let saved={};try{saved=JSON.parse(localStorage.getItem('lps-top'))||{}}catch(e){}
+lists.forEach((box,n)=>(saved[n]||[]).forEach(k=>{const el=[...box.children].find(x=>key(x)===k);if(el)box.append(el)}));
+let drag=null,moved=false;
+lists.forEach((box,n)=>box.addEventListener('pointerdown',e=>{
+ if(e.target.closest('select,#tk,input')||n===0&&!e.target.closest('h2'))return;
+ const el=[...box.children].find(x=>x.contains(e.target));if(!el||el.id==='aup')return;
+ drag={box,n,el,x:e.clientX,y:e.clientY};moved=false}));
+addEventListener('pointermove',e=>{if(!drag)return;if(!moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<10)return;moved=true;drag.el.style.opacity=.5;
+ const over=[...drag.box.children].find(x=>{const r=x.getBoundingClientRect();return x!==drag.el&&r.width&&e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom});
+ if(over){const l=[...drag.box.children];drag.box.insertBefore(drag.el,l.indexOf(over)>l.indexOf(drag.el)?over.nextSibling:over)}});
+const drop=()=>{if(!drag)return;drag.el.style.opacity='';if(moved){saved[drag.n]=[...drag.box.children].map(key);try{localStorage.setItem('lps-top',JSON.stringify(saved))}catch(e){}}drag=null;setTimeout(()=>moved=false)};
+addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
+addEventListener('click',e=>{if(moved&&e.target.closest('#top')){e.stopPropagation();e.preventDefault()}},true);
+/* the first click or key press starts audio */
+for(const t of['pointerdown','keydown'])addEventListener(t,()=>start(),{capture:true,once:true});
+})();
 </script>
 </body></html>
