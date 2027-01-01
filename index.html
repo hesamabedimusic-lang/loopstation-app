@@ -528,7 +528,7 @@ const NOTES='qwertyuiopasdfghjkl';
 const DRUM={a:['dum','Dum'],s:['low','Low tone'],d:['tone','Open tone'],f:['mid','Middle'],g:['ka','Ka'],h:['tek','Tek'],j:['rimtek','Rim tek'],k:['slap','Slap'],l:['snap','Snap'],q:['sweep','Brush sweep'],w:['btap','Brush tap'],e:['mute','Muted dum'],r:['bend','Double tap'],t:['flick','Finger snap'],y:['pelang','Pelang flicks'],u:['ghost','Ghost touch'],i:['rub','Slow roll'],o:['shell','Body tap'],p:['shellroll','Body roll'],x:['crossroll','Rim to centre'],c:['four','Four fingers'],v:['glass','Small trill'],b:['rumble','Hand rumble'],n:['rimtrill','Rim trill'],' ':['trill','Finger trill']};
 const NM=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
 const LIGHTS={Blue:['126,160,214'],Spectrum:['214,122,128','216,150,108','204,190,112','146,188,136','112,186,178','126,160,214','170,140,208'],Silver:['190,200,214'],Amber:['214,164,96']};
-let light='Blue',pmap={},learning=false,target=null;try{light=localStorage.getItem('barbat-keylight')||light;pmap=JSON.parse(localStorage.getItem('lps-pads'))||{}}catch(e){}
+let light='Blue',pmap={},learning=false,target=null;try{light=localStorage.getItem('barbat-keylight')||light;pmap=JSON.parse(localStorage.getItem('lps-pads'))||{};for(const k in pmap)pmap[k]={all:'stopall',swap:'playall'}[pmap[k]]||pmap[k]}catch(e){}
 /* E-Barbat techniques, taken from its page */
 const lute=(()=>{const $=id=>document.getElementById(id),val={force:.7,speed:12,trill:8},excite=()=>{};
 const fit=f=>{if($('preset').value.startsWith('Barbat')){while(f<97.9)f*=2;while(f>699)f/=2}return f};let model;
@@ -762,21 +762,24 @@ const knobEl=n=>[...document.querySelectorAll('.k')].find(k=>k.ariaLabel===n);
 const seen={};
 function twin(type,n,v,port,at){if(type!==144&&type!==128)return false;const k=(type===144&&v?'on':'off')+n,h=seen[k];
  if(h&&h.port!==port&&Math.abs(at-h.at)<30)return true;seen[k]={port,at};return false}
-/* bank B: pads 1-6 run loops I-VI (tap: record, play, overdub; hold: stop), pad 7 plays/stops all, pad 8 swaps E-Barbat and E-Percussion */
-const BANK=['loop0','loop1','loop2','loop3','loop4','loop5','all','swap'],holds={};let bank=null;
+/* bank B: pads 1-6 are channels I-VI (tap: record, then start / pause; hold while playing: overdub), pad 7 stops all, pad 8 plays all */
+const BANK=['loop0','loop1','loop2','loop3','loop4','loop5','stopall','playall'],holds={};let bank=null;
 const askPad=()=>$('#name').textContent='Press BANK A/B, then hit pad '+(bank.length+1)+' of 8';
 const endBank=()=>{bank=null;$('#bankb').setAttribute('aria-pressed','false')};
 function learnPad(key){if(bank.includes(key))return;bank.push(key);if(bank.length<8)return askPad();
  for(const k in pmap)if(BANK.includes(pmap[k]))delete pmap[k];
- bank.forEach((k,i)=>pmap[k]=BANK[i]);keep();endBank();$('#name').textContent='Bank B ready: pads 1-6 loops, 7 play / stop all, 8 Barbat / Percussion'}
-async function bankPad(id,key,on,v){
- if(id.startsWith('loop')){const i=+id.slice(4);clearTimeout(holds[key]);if(!on)return;
-  await start();const before=was[i];pick(i);send('main',i);
-  if(['play','dub','stop'].includes(before))holds[key]=setTimeout(()=>send('stop',i),600);return}
+ bank.forEach((k,i)=>pmap[k]=BANK[i]);keep();endBank();$('#name').textContent='Bank B ready: pads 1-6 start / pause loops I-VI, 7 stops all, 8 plays all'}
+async function bankPad(id,key,on){
+ if(id.startsWith('loop')){const i=+id.slice(4),h=holds[key];
+  if(!on){if(h){clearTimeout(h);delete holds[key];send('stop',i)}return} /* short tap on a playing loop: pause */
+  await start();const s=was[i];pick(i);
+  if(s==='play')holds[key]=setTimeout(()=>{delete holds[key];send('main',i)},500); /* held: overdub */
+  else if(s==='dub'){send('main',i)} /* tap ends the overdub and keeps playing */
+  else send('main',i); /* empty: record, recording: close and play, paused: start */
+  return}
  if(!on)return;await start();
- if(id==='all')return all();
- $('#src').value=$('#src').value==='E-Barbat'?'E-Percussion':'E-Barbat';await $('#src').onchange();
- $('#name').textContent='Keyboard: '+$('#src').value}
+ was.forEach((s,i)=>{if(id==='stopall')send('stop',i);else if(s==='stop')send('main',i)});
+ $('#name').textContent=id==='stopall'?'Stop all':'Play all'}
 $('#bankb').onclick=async()=>{if(bank){endBank();$('#name').textContent='Ready';return}
  if(learning)$('#midilearn').click();await start();await connect();bank=[];$('#bankb').setAttribute('aria-pressed','true');askPad()};
 async function onMidi({data:[st,n,v],target:port,timeStamp}){const type=st&240,ch=st&15,key=ch+':'+n;
@@ -791,7 +794,7 @@ async function onMidi({data:[st,n,v],target:port,timeStamp}){const type=st&240,c
   else if(isLute()){const c=SC[$('#scale').value],i=(lute.S[last_]?.n||0)%7,step=b>0?((c[i+1]??12)-c[i])*100:(c[i]-(c[i-1]??c[6]-12))*100;EBarbat.raw()?.set('bend',Math.max(-1,Math.min(1,b*1.4))*Math.min(70,step)/100)}return}
  const on=type===144&&v>0,off_=type===128||type===144&&!v;
  if(bank){if(on)learnPad(key);return}
- const pad=pmap[key];if((on||off_)&&BANK.includes(pad))return bankPad(pad,key,on,v);
+ const pad=pmap[key];if((on||off_)&&BANK.includes(pad))return bankPad(pad,key,on);
  if(on&&learning){if(!target)return;pmap[key]=target;keep();$('#name').textContent='Assigned';document.querySelector('.wait')?.classList.remove('wait');target=null;return}
  const id=pmap[key]||idFor(ch,n);if(!id)return;
  if(String(id).startsWith('track')){if(on){await start();pick(+id.slice(5));send('main',+id.slice(5))}return}
