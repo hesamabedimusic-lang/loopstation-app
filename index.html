@@ -91,29 +91,79 @@ main{max-width:none;margin:0}body{padding-left:clamp(12px,2vw,28px);padding-righ
 <div id="kbhead"><h2 class="sec">Keyboard</h2><button id="minitoggle" aria-expanded="false" aria-label="Show mini controller" title="Show mini controller"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg></button><div id="mini" role="group" aria-label="Mini keyboard" hidden><span class="grip" title="Drag to move">&#10303;</span><span id="minikeys" style="display:contents"></span><button class="x" aria-label="Minimize mini controller" title="Minimize">&#10005;</button></div></div><div id="unit"><div id="deck"><p id="name" role="status">Ready</p><button id="midiconnect"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><g fill="currentColor"><circle cx="6" cy="12" r="1.5"/><circle cx="8" cy="7.8" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="16" cy="7.8" r="1.5"/><circle cx="18" cy="12" r="1.5"/><rect x="10" y="18.5" width="4" height="3"/></g></svg>Connect MIDI</button><button id="midilearn" aria-pressed="false">Assign pads and knobs</button><button id="bankb" aria-pressed="false">Learn bank B (loops)</button><button id="midireset">Reset pads</button></div><details id="kbar" hidden><summary>Pad knobs</summary><div class="pn kr" id="shape"></div><div class="pn kr" id="dshape"></div></details><div id="presets" role="group" aria-label="Body presets"></div><div class="bar"><label>Scale <span id="slot"></span></label><label>Register <select id="oct"><option value="0.5">Low</option><option value="1" selected>Middle</option><option value="2">High</option></select></label></div><div id="keylight" class="bar"><span>Key light</span></div><div id="pads"></div></div></main><footer>Hesam Abedi 2026 ©</footer>
 <script>
 'use strict';
+/* Avaz: one modelled singer. Tone = harmonics shaped by the envelopes measured from the reference recording; tahrir = short glottal flicks to the note above */
+function AvazWorklet(){
+  const LOW=[0,-3,-9,-31,-32,-39,-42,-40,-43,-46,-47,-48,-47,-43,-45,-48,-46,-46,-47,-52,-57,-58,-59,-58],HIGH=[0,-26,-37,-38,-49,-52,-58,-59];
+  const env=(T,f0,hz)=>{const p=Math.max(0,hz/f0-1),i=Math.floor(p);return i>=T.length-1?T[T.length-1]-6*(p-T.length+1):T[i]+(T[i+1]-T[i])*(p-i)};
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  class Avaz extends AudioWorkletProcessor{
+    constructor(){super();this.held=[];this.amp=0;this.pitch=0;this.goal=0;this.ph=0;this.amps=new Float32Array(48);this.to=new Float32Array(48);
+      this.t=0;this.age=0;this.vph=0;this.drift=0;this.flicks=0;this.clock=0;this.len=0;this.size=0;this.next=.5;this.hold=1.6;this.last='';this.bright=1;this.att=1;this.rel=1;this.n1=0;this.n2=0;
+      this.port.onmessage=e=>this.msg(e.data)}
+    msg(m){
+      if(m.on){const legato=this.held.length>0||this.amp>.05;this.held=this.held.filter(n=>n.id!==m.id);this.held.push(m);this.sing(m,legato)}
+      else if(m.off!==undefined){const top=this.held[this.held.length-1];this.held=this.held.filter(n=>n.id!==m.off);
+        if(top&&top.id===m.off){if(this.held.length)this.sing(this.held[this.held.length-1],true);else this.hold+=(Math.min(6,this.age)-this.hold)*.25}}
+      else if(m.all)this.held=[];
+      else if(m.shape){this.att=m.shape.attack;this.rel=m.shape.release;this.bright=m.shape.bright}}
+    sing(m,legato){this.note=m;this.goal=1200*Math.log2(m.f);if(!legato){this.pitch=this.goal-rnd(150,300);this.amp=0}this.age=0;this.flicks=0;
+      /* the first tahrir arrives according to how long you usually hold a note */
+      this.next=legato?.04:Math.max(.25,Math.min(1.4,this.hold*rnd(.18,.4)));if(legato)this.phrase()}
+    /* choose a tahrir figure, never the same one twice in a row */
+    phrase(){const all=['single','pair','chain','cascade','wide'];let k;do{k=all[Math.random()*(this.age<.1?2:5)|0]}while(k===this.last);this.last=k;
+      this.shape=k;this.flicks={single:1,pair:2,chain:4+(Math.random()*3|0),cascade:5+(Math.random()*4|0),wide:3}[k];this.count=this.flicks;this.clock=0;this.len=rnd(.14,.18)}
+    process(_,outs){const L=outs[0][0],R=outs[0][1]||L,N=L.length,dt=N/sampleRate,on=this.held.length>0;
+      if(!on&&this.amp<1e-4){L.fill(0);R.fill(0);return true}
+      this.age+=dt;this.t+=dt;
+      let flick=0,dip=1;
+      if(on&&this.flicks===0&&this.age>this.next)this.phrase();
+      if(this.flicks>0){this.clock+=dt;const x=this.clock/this.len,up=this.note.up;
+        if(x<.5){const w=Math.sin(Math.PI*x/.5);flick=w;
+          this.depth=this.shape==='wide'?up*1.6:this.shape==='cascade'?up*(.55+.45*this.flicks/this.count):up}
+        else if(this.shape==='cascade'||this.shape==='chain')flick=-.45*Math.sin(Math.PI*Math.min(1,(x-.5)/.5)); /* the dip under the note heard in the recording */
+        dip=1-.55*Math.exp(-Math.pow((x-.04)/.07,2))-.4*Math.exp(-Math.pow((x-.5)/.08,2));
+        if(x>=1){this.clock=0;this.len=rnd(.135,.19)*(this.shape==='chain'?.95:1);if(--this.flicks===0)this.next=this.age+rnd(.45,1.3)}}
+      const settle=Math.min(1,Math.max(0,(this.age-.25)/.7));
+      this.vph+=2*Math.PI*(5.6+.5*Math.sin(this.t*.7))*dt;this.drift+=(rnd(-9,9)-this.drift)*.04;
+      this.pitch+=(this.goal-this.pitch)*(1-Math.exp(-dt/.05));
+      const cents=this.pitch+flick*(this.depth||0)+Math.sin(this.vph)*45*settle*(this.flicks?.35:1)+this.drift+rnd(-4,4),f=Math.pow(2,cents/1200);
+      const m=Math.min(1,Math.max(0,Math.log2(f/300)/Math.log2(2.2))),vel=this.note?this.note.vel:.8;
+      let power=0;
+      for(let k=0;k<48;k++){const hz=f*(k+1);let a=0;
+        if(hz<Math.min(9000,sampleRate*.45)){let db=env(LOW,195,hz)*(1-m)+env(HIGH,796,hz)*m;
+          /* singer's ring near 2.8 kHz; the flick thins into head voice */
+          db+=9*Math.exp(-Math.pow((hz-2800)/420,2))+(this.bright-1)*5*Math.log2(1+hz/900)+(vel-.7)*3*Math.log2(k+1)-flick*3*Math.log2(k+1);
+          a=Math.pow(10,db/20)}
+        this.to[k]=a;power+=a*a}
+      const norm=.3/Math.sqrt(power||1);
+      const target=on?(.35+.65*vel)*dip:0,tau=on?(this.flicks?.012:.09*this.att):.22*this.rel,step=1-Math.exp(-1/(tau*sampleRate));
+      const inc=2*Math.PI*f/sampleRate,old=this.amps;
+      for(let i=0;i<N;i++){this.amp+=(target-this.amp)*step;this.ph+=inc;if(this.ph>2*Math.PI)this.ph-=2*Math.PI;
+        /* sine recurrence over the harmonics */
+        const c=2*Math.cos(this.ph);let s0=0,s1=Math.sin(this.ph),y=0,mix=(i+1)/N;
+        for(let k=0;k<48;k++){y+=(old[k]+(this.to[k]*norm-old[k])*mix)*s1;const s2=c*s1-s0;s0=s1;s1=s2}
+        const w=Math.random()*2-1;this.n1+=.35*(w-this.n1);this.n2+=.06*(w-this.n2);
+        const pulse=.5+.5*Math.cos(this.ph);
+        L[i]=R[i]=(y+(this.n1-this.n2)*.018*pulse*(1+2*flick))*this.amp}
+      for(let k=0;k<48;k++)old[k]=this.to[k]*norm;
+      return true}}
+  registerProcessor('avaz',Avaz);
+}
 class PadEngine{
   /* Real-time synthesis, no samples. Layer: [wave, ratio, level, cents, pan, decay(0=sustain), fmRatio, fmIndex, fmDecay] */
   static presets={
    /* open chord with no 3rd, so it suits major and minor: basses, strings, horns, flute */
    "Soft orchestra":{a:1.1,r:2.8,cut:1900,rev:.6,cho:.55,ens:7,breath:.012,layers:[['triangle',.5,.3,0,0],['sawtooth',1,.13,-8,-.7],['sawtooth',1,.13,7,-.4],['sawtooth',1.4983,.11,-6,.4],['sawtooth',1.4983,.11,8,.7],['triangle',2,.16,-4,-.2],['sawtooth',2.2449,.05,5,.3],['sine',2.9966,.07,0,.15]]},
+   "Avaz · Tahrir":{avaz:1,rev:.5,cho:.08},
    "Glass":{a:.012,r:2.8,cut:9000,rev:.5,cho:.35,layers:[['sine',1,.5,-4,-.35,0,3.5,1.4,.5],['sine',1,.5,5,.35,0,2,.5,1.2],['sine',2.003,.16,3,.2,2.5],['sine',2.76,.16,0,-.6,.9],['sine',5.4,.07,0,.6,.35],['triangle',.5,.12,0,0,0]]},
    "Tine keys":{a:.004,r:.5,cut:6500,rev:.22,cho:.45,layers:[['sine',1,.6,-3,-.3,3,1,1.8,.6],['sine',1,.5,4,.3,2.4,1,1.1,.9],['sine',1,.14,0,0,.4,14,1.2,.08]]},
    "Analog strings":{a:.45,r:1.5,cut:2600,rev:.35,cho:.8,layers:[['sawtooth',1,.34,-9,-.6,0],['sawtooth',1,.34,8,.6,0],['square',.5,.16,0,0,0],['sawtooth',2,.08,4,.2,0]]},
-   "Brass swell":{a:.14,r:.9,cut:3200,env:.2,et:.22,q:1.4,rev:.3,cho:.3,vib:6,layers:[['sawtooth',1,.42,-7,-.4,0],['sawtooth',1,.42,7,.4,0],['square',1,.12,0,0,0]]},
    "Supersaw":{a:.03,r:.9,cut:7500,rev:.35,cho:.2,layers:[-24,-15,-7,0,7,15,24].map((c,i)=>['sawtooth',1,c?.17:.3,c,(i-3)/4,0]).concat([['sine',.5,.25,0,0,0]])},
    "Air choir":{a:.6,r:2,cut:5000,rev:.55,cho:.6,vib:11,formant:1,layers:[['sawtooth',1,.4,-11,-.5,0],['sawtooth',1,.4,10,.5,0],['sawtooth',1,.3,0,0,0]]},
    "Choir 4ths & 5ths":{a:.7,r:2.4,cut:4200,rev:.65,cho:.35,formant:1,ens:14,breath:.05,layers:[1,1.4983,2].flatMap((n,i)=>[-9,0,8].map((c,j)=>['sawtooth',n,[.2,.16,.11][i],c,(j-1)*.6+(i-1)*.15]))},
    /* modelled ensembles: ch choir, st bowed strings, hn horns, fl flutes; r is the interval, n the players; no 3rds */
    "Cathedral voices":{a:.9,r:3.2,rev:.8,cho:.15,parts:[{k:'ch',r:.5,n:3,v:'o',l:.8},{k:'ch',r:1,n:4,v:'o',to:'a',l:1},{k:'ch',r:2,n:3,v:'u',to:'a',l:.5}]},
-   "Monk drone":{a:.5,r:2.4,rev:.7,cho:.1,parts:[{k:'ch',r:.5,n:5,v:'u',to:'o',l:1},{k:'ch',r:.7492,n:3,v:'o',l:.5},{k:'ch',r:1,n:2,v:'m',l:.35}]},
-   "Angel sopranos":{a:1.2,r:3.5,rev:.85,cho:.2,parts:[{k:'ch',r:2,n:5,v:'u',to:'a',l:1},{k:'ch',r:1,n:3,v:'u',l:.5},{k:'fl',r:4,n:2,l:.12}]},
-   "Humming choir":{a:.8,r:2,rev:.55,cho:.15,parts:[{k:'ch',r:.5,n:3,v:'m',l:.8},{k:'ch',r:1,n:5,v:'m',l:1}]},
-   "Dies irae":{a:.07,r:1.4,rev:.65,cho:.15,parts:[{k:'ch',r:.5,n:4,v:'a',l:1},{k:'ch',r:1,n:4,v:'a',l:.9},{k:'st',r:.5,n:3,l:.45},{k:'hn',r:1,n:3,l:.4}]},
-   "Epic choir & horns":{a:.45,r:2.4,rev:.65,cho:.2,parts:[{k:'ch',r:1,n:4,v:'o',to:'a',l:1},{k:'ch',r:1.4983,n:3,v:'a',l:.5},{k:'hn',r:.5,n:4,l:.7},{k:'st',r:2,n:3,l:.3}]},
-   "Dawn strings":{a:1.6,r:3,rev:.65,cho:.3,parts:[{k:'st',r:.5,n:3,l:.7},{k:'st',r:1,n:4,l:1},{k:'st',r:1.4983,n:3,l:.45},{k:'st',r:2,n:3,l:.35}]},
-   "Cello lament":{a:.35,r:1.8,rev:.5,cho:.15,parts:[{k:'st',r:.5,n:5,l:1},{k:'st',r:1,n:2,l:.35},{k:'ch',r:.5,n:2,v:'u',l:.25}]},
-   "Celestial orchestra":{a:1.4,r:3.8,rev:.85,cho:.3,parts:[{k:'st',r:.5,n:3,l:.6},{k:'hn',r:1,n:3,l:.4},{k:'ch',r:2,n:4,v:'u',to:'o',l:.7},{k:'st',r:2,n:3,l:.35},{k:'fl',r:2.9966,n:2,l:.15}]},
-   "Marimba":{a:.002,r:1,cut:6000,rev:.25,cho:.05,hit:[.3,900,.01],layers:[['sine',1,.9,0,0,.4],['sine',3.93,.25,0,.3,.07],['sine',9.2,.08,0,-.3,.02]]}};
+   "Monk drone":{a:.5,r:2.4,rev:.7,cho:.1,parts:[{k:'ch',r:.5,n:5,v:'u',to:'o',l:1},{k:'ch',r:.7492,n:3,v:'o',l:.5},{k:'ch',r:1,n:2,v:'m',l:.35}]}};
   static shape={attack:1,release:1,bright:1,space:1};
   constructor(ctx,destination=ctx.destination){
     this.ctx=ctx;this.voices=new Map();this.x=PadEngine.shape;
@@ -127,11 +177,17 @@ class PadEngine{
     this.chorus=g(.3);this.input.connect(this.chorus);
     [[.011,.33,-.9],[.017,.47,.9]].forEach(([t,rate,pan])=>{const d=ctx.createDelay(.1),l=ctx.createOscillator(),a=g(.0028),s=ctx.createStereoPanner();
       d.delayTime.value=t;l.frequency.value=rate;s.pan.value=pan;l.connect(a).connect(d.delayTime);l.start();this.chorus.connect(d).connect(s).connect(out)});
+    const url=URL.createObjectURL(new Blob(['('+AvazWorklet+')()'],{type:'text/javascript'}));this.queue=[];
+    this.ready=ctx.audioWorklet.addModule(url).then(()=>{this.avaz=new AudioWorkletNode(ctx,'avaz',{numberOfInputs:0,outputChannelCount:[2]});this.avaz.connect(this.input);this.queue.forEach(m=>this.avaz.port.postMessage(m));this.queue=[]});
     this.load("Soft orchestra");
   }
-  load(name){this.p=PadEngine.presets[name]||PadEngine.presets["Soft orchestra"];const t=this.ctx.currentTime;
+  load(name){if(this.p)this.allOff();this.p=PadEngine.presets[name]||PadEngine.presets["Soft orchestra"];const t=this.ctx.currentTime;
     this.wet.gain.setTargetAtTime(this.p.rev*this.x.space,t,.05);this.chorus.gain.setTargetAtTime(this.p.cho,t,.05)}
+  tell(m){if(this.avaz)this.avaz.port.postMessage(m);else this.queue.push(m)}
   noteOn(midi,id=midi,vel=.8){
+    if(this.p.avaz){ /* the tahrir flicks to the next note of the chosen scale */
+      const sc=PadEngine.scale,d=((midi%12)+12)%12,step=sc?Math.min(...sc.map(v=>(v-d+24)%12).filter(v=>v>.4)):2;
+      this.tell({shape:{...this.x}});this.tell({on:1,id,vel,f:440*Math.pow(2,(midi-69)/12),up:100*Math.max(1.5,Math.min(3,step))});return}
     this.noteOff(id);if(this.voices.size>=10)this.noteOff(this.voices.keys().next().value);
     const c=this.ctx,x=this.x,p=this.p;if(p.parts)return this.model(midi,id,vel,p);const t=c.currentTime,f=440*Math.pow(2,(midi-69)/12),top=c.sampleRate*.45,nodes=[],oscs=[];
     const add=n=>{nodes.push(n);return n},g=v=>{const n=add(c.createGain());n.gain.value=v;return n};
@@ -208,10 +264,10 @@ class PadEngine{
     oscs[0].onended=()=>nodes.forEach(n=>n.disconnect());
     this.voices.set(id,{amp,oscs,release:p.r*x.release});
   }
-  noteOff(id){const v=this.voices.get(id);if(!v)return;this.voices.delete(id);const t=this.ctx.currentTime,g=v.amp.gain;
+  noteOff(id){this.tell({off:id});const v=this.voices.get(id);if(!v)return;this.voices.delete(id);const t=this.ctx.currentTime,g=v.amp.gain;
     if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else{g.cancelScheduledValues(t);g.setValueAtTime(g.value,t)}
     g.setTargetAtTime(0,t,v.release/5);v.oscs.forEach(o=>o.stop(t+v.release*1.5));}
-  allOff(){[...this.voices.keys()].forEach(k=>this.noteOff(k))}
+  allOff(){this.tell({all:1});[...this.voices.keys()].forEach(k=>this.noteOff(k))}
 }
 
 /* Sound code below is copied from the E-Barbat and E-Percussion pages. */
@@ -751,7 +807,7 @@ async function down(id,v){pending[id]=1;await start();const b=btn[id];if(!pendin
  $('#name').textContent=b.dataset.label;$('#name').style.setProperty('--hue',b.style.getPropertyValue('--c'));
  if(isDrum())return EDrum.down(id,v??.7);
  if(isLute())return lute.down(id,v);
- if(isAurora()){const midi=48+semi(lute.S[id].n)+12*Math.log2(+$('#oct').value);aurora.noteOn(midi,id,v??.8);return}
+ if(isAurora()){const midi=48+semi(lute.S[id].n)+12*Math.log2(+$('#oct').value);PadEngine.scale=SC[$('#scale').value];aurora.noteOn(midi,id,v??.8);return}
  if(id==='riz'){clearInterval(riz);riz=setInterval(()=>voice(last,.5),85);return}
  last=lute.S[id].n;voice(last,v??.7)}
 function voice(d,v){off(d);const [ratio,ix,len]=EP[$('#preset').value],f=130.81*$('#oct').value*2**(semi(d)/12),t=C.currentTime,o=C.createOscillator(),m=C.createOscillator(),mg=C.createGain(),g=gain(0,src);
