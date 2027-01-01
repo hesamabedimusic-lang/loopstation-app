@@ -826,7 +826,7 @@ function zip(files){const out=[],dir=[];let off=0;
  const size=dir.reduce((n,x)=>n+x.length,0);
  return[...out,...dir,rec(22,(h,w)=>{w(0,0x06054b50);h(8,files.length);h(10,files.length);w(12,size);w(16,off)})]}
 let want='stems';
-function ask(kind){if(!views.some(v=>v[2]))return say('Record a loop first, then bounce.');want=kind;say('Bouncing…');send('dump')}
+function ask(kind){if(!views.some(v=>v[2]))return say('Record a loop first, then export.');want=kind;say('Exporting…');send('dump')}
 const ROMAN=['I','II','III','IV','V','VI'];
 async function bounce(tracks,M){
  if(want==='session')return saveSession(tracks,M);
@@ -1062,6 +1062,13 @@ source();
 #tk .dial{width:44px;height:44px;margin:0 auto}#tk .dial::before{inset:4px}#tk .dial::after{left:21px;top:6px;height:12px;transform-origin:1px 16px}
 #top #dots{min-width:0;gap:3px;height:4px}#top #dots i{width:4px;height:4px}
 @media(max-width:600px){#top .grp,#top .grp+.grp{min-width:100%}#top .grp .bar,#top #aup{flex-wrap:wrap}#top .grp .bar button,.cell{flex-basis:56px}}
+.cell.tile{position:relative;padding:8px 0 4px;border:1px solid rgba(188,213,240,.22);border-radius:10px;background:radial-gradient(120% 100% at 35% 20%,rgba(188,213,240,.18),#0c1221 62%,#070a13);box-shadow:0 4px 8px rgba(0,0,0,.45)}
+.cell.tile:focus-within{border-color:var(--pale)}.cell.tile:has(select:disabled){opacity:.45}
+#top .grp .cell.tile select{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.tile .face{height:38px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;line-height:1.1;pointer-events:none}
+.tile .face small{font-size:9px;color:var(--dim)}.tile .face svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.tile .cap{position:relative;z-index:1}
+#top .grp button:is(#save,#open){padding:3px 0 1px}#top :is(#save,#open) .cap{white-space:pre;line-height:1.05;text-align:center}
 </style>
 <script>
 (()=>{const P={
@@ -1084,9 +1091,14 @@ const cap=t=>{const c=document.createElement('span');c.className='cap';c.textCon
 const set=(b,key,name,tip=name)=>{b.title=tip;b.setAttribute('aria-label',tip);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+P[key]+'</svg>';b.append(cap(name))};
 const short={'E-Barbat':'E-Barbat','E-Percussion':'E-Percussion','E-Piano':'E-Piano','Aurora Pad':'E-Pad','Mic':'Mic'};
 for(const b of document.querySelectorAll('#aup button'))set(b,b.dataset.v,short[b.dataset.v]);
-for(const[id,icon,name,tip]of[['mon','mon','Monitor','Hear my mic (for no delay, use your interface’s direct monitoring)'],['all','play','Play / stop'],['q','q','Sync'],['click','click','Metronome'],['perf','rec','Record','Record performance'],['stems','stems','Stems','Bounce stems'],['mixdown','mixdown','Mix','Bounce stereo mix'],['save','save','Save','Save session'],['open','open','Open','Open session']])set($$(id),icon,name,tip);
+for(const[id,icon,name,tip]of[['mon','mon','Monitor','Hear my mic (for no delay, use your interface’s direct monitoring)'],['all','play','Play / stop'],['q','q','Sync'],['click','click','Metronome'],['perf','rec','Record','Record performance'],['stems','stems','Exp. stems','Export stems'],['mixdown','mixdown','Exp. stereo','Export stereo mix'],['save','save','Save\nsession','Save session'],['open','open','Open\nsession','Open session']])set($$(id),icon,name,tip);
 const cell=(el,name)=>{const c=document.createElement('div');c.className='cell';el.replaceWith(c);c.append(el,cap(name))};
-cell($$('dev'),'Input');cell($$('meter'),'Meter');cell($$('tk').parentNode,'Tempo');
+cell($$('dev'),'Input');cell($$('meter'),'Meter');
+const tile=id=>{const el=$$(id),f=document.createElement('span');f.className='face';el.parentNode.classList.add('tile');el.after(f);return[el,f]};
+const[dv,df]=tile('dev'),[mt,mf]=tile('meter');
+df.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M7.5 10h.01M16.5 10h.01M9 16h.01M15 16h.01"/></svg>';
+let shown;const face=()=>{dv.title=dv.selectedOptions[0]?.text||'';const t=mt.selectedOptions[0]?.text||'';if(t===shown)return;shown=t;const[a,b]=t.split(' ');mf.textContent=a;if(b){const m=document.createElement('small');m.textContent=b;mf.append(m)}};
+face();setInterval(face,300);cell($$('tk').parentNode,'Tempo');
 /* drag to reorder: sections by their title, controls by their button or name; the order is remembered */
 const lists=[$$('top'),$$('aup'),...document.querySelectorAll('#top .grp > .bar')];
 const key=el=>el.id||el.dataset.v||el.querySelector('[id]')?.id||el.querySelector('h2')?.textContent;
