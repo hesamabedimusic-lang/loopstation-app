@@ -94,26 +94,26 @@ main{max-width:none;margin:0}body{padding-left:clamp(12px,2vw,28px);padding-righ
 class PadEngine{
   /* Real-time synthesis, no samples. Layer: [wave, ratio, level, cents, pan, decay(0=sustain), fmRatio, fmIndex, fmDecay] */
   static presets={
+   /* open chord with no 3rd, so it suits major and minor: basses, strings, horns, flute */
+   "Soft orchestra":{a:1.1,r:2.8,cut:1900,rev:.6,cho:.55,ens:7,breath:.012,layers:[['triangle',.5,.3,0,0],['sawtooth',1,.13,-8,-.7],['sawtooth',1,.13,7,-.4],['sawtooth',1.4983,.11,-6,.4],['sawtooth',1.4983,.11,8,.7],['triangle',2,.16,-4,-.2],['sawtooth',2.2449,.05,5,.3],['sine',2.9966,.07,0,.15]]},
    "Glass":{a:.012,r:2.8,cut:9000,rev:.5,cho:.35,layers:[['sine',1,.5,-4,-.35,0,3.5,1.4,.5],['sine',1,.5,5,.35,0,2,.5,1.2],['sine',2.003,.16,3,.2,2.5],['sine',2.76,.16,0,-.6,.9],['sine',5.4,.07,0,.6,.35],['triangle',.5,.12,0,0,0]]},
    "Tine keys":{a:.004,r:.5,cut:6500,rev:.22,cho:.45,layers:[['sine',1,.6,-3,-.3,3,1,1.8,.6],['sine',1,.5,4,.3,2.4,1,1.1,.9],['sine',1,.14,0,0,.4,14,1.2,.08]]},
    "Analog strings":{a:.45,r:1.5,cut:2600,rev:.35,cho:.8,layers:[['sawtooth',1,.34,-9,-.6,0],['sawtooth',1,.34,8,.6,0],['square',.5,.16,0,0,0],['sawtooth',2,.08,4,.2,0]]},
    "Brass swell":{a:.14,r:.9,cut:3200,env:.2,et:.22,q:1.4,rev:.3,cho:.3,vib:6,layers:[['sawtooth',1,.42,-7,-.4,0],['sawtooth',1,.42,7,.4,0],['square',1,.12,0,0,0]]},
    "Supersaw":{a:.03,r:.9,cut:7500,rev:.35,cho:.2,layers:[-24,-15,-7,0,7,15,24].map((c,i)=>['sawtooth',1,c?.17:.3,c,(i-3)/4,0]).concat([['sine',.5,.25,0,0,0]])},
    "Air choir":{a:.6,r:2,cut:5000,rev:.55,cho:.6,vib:11,formant:1,layers:[['sawtooth',1,.4,-11,-.5,0],['sawtooth',1,.4,10,.5,0],['sawtooth',1,.3,0,0,0]]},
-   /* root, 5th, octave: a 5th below and a 4th above the middle voice; three singers on each */
    "Choir 4ths & 5ths":{a:.7,r:2.4,cut:4200,rev:.65,cho:.35,formant:1,ens:14,breath:.05,layers:[1,1.4983,2].flatMap((n,i)=>[-9,0,8].map((c,j)=>['sawtooth',n,[.2,.16,.11][i],c,(j-1)*.6+(i-1)*.15]))},
-   /* open chord with no 3rd, so it suits major and minor: basses, strings, horns, flute */
-   "Soft orchestra":{a:1.1,r:2.8,cut:1900,rev:.6,cho:.55,ens:7,breath:.012,layers:[['triangle',.5,.3,0,0],['sawtooth',1,.13,-8,-.7],['sawtooth',1,.13,7,-.4],['sawtooth',1.4983,.11,-6,.4],['sawtooth',1.4983,.11,8,.7],['triangle',2,.16,-4,-.2],['sawtooth',2.2449,.05,5,.3],['sine',2.9966,.07,0,.15]]},
-   "Pizzicato":{a:.003,r:1,cut:3200,env:3,et:.05,rev:.3,cho:.25,hit:[.25,1800,.012],layers:[['sawtooth',1,.6,-4,-.3,.13],['triangle',1,.6,5,.3,.22]]},
-   "Staccato strings":{a:.025,r:.3,len:.16,cut:3800,rev:.35,cho:.5,hit:[.12,2500,.03],layers:[['sawtooth',1,.4,-10,-.6],['sawtooth',1,.4,9,.6],['sawtooth',2,.12,3,0]]},
-   "Tremolo strings":{a:.2,r:.9,cut:3400,rev:.45,cho:.7,trem:11,layers:[['sawtooth',1,.4,-11,-.6],['sawtooth',1,.4,10,.6],['sawtooth',.5,.2,0,0]]},
-   "Col legno":{a:.001,r:.4,cut:5000,rev:.3,cho:.15,hit:[1.2,2200,.018],layers:[['triangle',1,.35,0,-.2,.05],['sine',2.7,.25,0,.3,.03]]},
-   "Brass stabs":{a:.035,r:.35,len:.3,cut:2600,env:.3,et:.06,q:1.6,rev:.35,cho:.25,layers:[['sawtooth',1,.4,-8,-.4],['sawtooth',1,.4,8,.4],['sawtooth',.5,.25,0,0]]},
-   "Harp":{a:.002,r:2.5,cut:4500,env:2,et:.2,rev:.45,cho:.15,hit:[.1,3000,.008],layers:[['triangle',1,.7,0,-.2,1.1],['sine',2,.25,2,.2,.6],['sine',3,.1,0,0,.3]]},
-   "Marimba":{a:.002,r:1,cut:6000,rev:.25,cho:.05,hit:[.3,900,.01],layers:[['sine',1,.9,0,0,.4],['sine',3.93,.25,0,.3,.07],['sine',9.2,.08,0,-.3,.02]]},
-   "Timpani":{a:.003,r:1.8,cut:1400,rev:.5,cho:.05,hit:[.7,200,.05],layers:[['sine',.5,.9,0,0,.9],['sine',.75,.4,0,-.3,.5],['sine',.99,.25,0,.3,.35]]},
-   "Glockenspiel":{a:.001,r:2.5,cut:14000,rev:.4,cho:.1,hit:[.12,6000,.005],layers:[['sine',2,.6,0,-.2,1.2],['sine',5.51,.2,0,.3,.4],['sine',10.8,.07,0,0,.12]]},
-   "Warm analog":{a:.25,r:1.6,cut:900,env:2.4,et:.8,q:2,rev:.3,cho:.4,layers:[['sawtooth',1,.38,-6,-.35,0],['sawtooth',1,.38,6,.35,0],['square',.5,.22,0,0,0]]}};
+   /* modelled ensembles: ch choir, st bowed strings, hn horns, fl flutes; r is the interval, n the players; no 3rds */
+   "Cathedral voices":{a:.9,r:3.2,rev:.8,cho:.15,parts:[{k:'ch',r:.5,n:3,v:'o',l:.8},{k:'ch',r:1,n:4,v:'o',to:'a',l:1},{k:'ch',r:2,n:3,v:'u',to:'a',l:.5}]},
+   "Monk drone":{a:.5,r:2.4,rev:.7,cho:.1,parts:[{k:'ch',r:.5,n:5,v:'u',to:'o',l:1},{k:'ch',r:.7492,n:3,v:'o',l:.5},{k:'ch',r:1,n:2,v:'m',l:.35}]},
+   "Angel sopranos":{a:1.2,r:3.5,rev:.85,cho:.2,parts:[{k:'ch',r:2,n:5,v:'u',to:'a',l:1},{k:'ch',r:1,n:3,v:'u',l:.5},{k:'fl',r:4,n:2,l:.12}]},
+   "Humming choir":{a:.8,r:2,rev:.55,cho:.15,parts:[{k:'ch',r:.5,n:3,v:'m',l:.8},{k:'ch',r:1,n:5,v:'m',l:1}]},
+   "Dies irae":{a:.07,r:1.4,rev:.65,cho:.15,parts:[{k:'ch',r:.5,n:4,v:'a',l:1},{k:'ch',r:1,n:4,v:'a',l:.9},{k:'st',r:.5,n:3,l:.45},{k:'hn',r:1,n:3,l:.4}]},
+   "Epic choir & horns":{a:.45,r:2.4,rev:.65,cho:.2,parts:[{k:'ch',r:1,n:4,v:'o',to:'a',l:1},{k:'ch',r:1.4983,n:3,v:'a',l:.5},{k:'hn',r:.5,n:4,l:.7},{k:'st',r:2,n:3,l:.3}]},
+   "Dawn strings":{a:1.6,r:3,rev:.65,cho:.3,parts:[{k:'st',r:.5,n:3,l:.7},{k:'st',r:1,n:4,l:1},{k:'st',r:1.4983,n:3,l:.45},{k:'st',r:2,n:3,l:.35}]},
+   "Cello lament":{a:.35,r:1.8,rev:.5,cho:.15,parts:[{k:'st',r:.5,n:5,l:1},{k:'st',r:1,n:2,l:.35},{k:'ch',r:.5,n:2,v:'u',l:.25}]},
+   "Celestial orchestra":{a:1.4,r:3.8,rev:.85,cho:.3,parts:[{k:'st',r:.5,n:3,l:.6},{k:'hn',r:1,n:3,l:.4},{k:'ch',r:2,n:4,v:'u',to:'o',l:.7},{k:'st',r:2,n:3,l:.35},{k:'fl',r:2.9966,n:2,l:.15}]},
+   "Marimba":{a:.002,r:1,cut:6000,rev:.25,cho:.05,hit:[.3,900,.01],layers:[['sine',1,.9,0,0,.4],['sine',3.93,.25,0,.3,.07],['sine',9.2,.08,0,-.3,.02]]}};
   static shape={attack:1,release:1,bright:1,space:1};
   constructor(ctx,destination=ctx.destination){
     this.ctx=ctx;this.voices=new Map();this.x=PadEngine.shape;
@@ -127,13 +127,13 @@ class PadEngine{
     this.chorus=g(.3);this.input.connect(this.chorus);
     [[.011,.33,-.9],[.017,.47,.9]].forEach(([t,rate,pan])=>{const d=ctx.createDelay(.1),l=ctx.createOscillator(),a=g(.0028),s=ctx.createStereoPanner();
       d.delayTime.value=t;l.frequency.value=rate;s.pan.value=pan;l.connect(a).connect(d.delayTime);l.start();this.chorus.connect(d).connect(s).connect(out)});
-    this.load("Glass");
+    this.load("Soft orchestra");
   }
-  load(name){this.p=PadEngine.presets[name]||PadEngine.presets.Glass;const t=this.ctx.currentTime;
+  load(name){this.p=PadEngine.presets[name]||PadEngine.presets["Soft orchestra"];const t=this.ctx.currentTime;
     this.wet.gain.setTargetAtTime(this.p.rev*this.x.space,t,.05);this.chorus.gain.setTargetAtTime(this.p.cho,t,.05)}
   noteOn(midi,id=midi,vel=.8){
     this.noteOff(id);if(this.voices.size>=10)this.noteOff(this.voices.keys().next().value);
-    const c=this.ctx,x=this.x,p=this.p,t=c.currentTime,f=440*Math.pow(2,(midi-69)/12),top=c.sampleRate*.45,nodes=[],oscs=[];
+    const c=this.ctx,x=this.x,p=this.p;if(p.parts)return this.model(midi,id,vel,p);const t=c.currentTime,f=440*Math.pow(2,(midi-69)/12),top=c.sampleRate*.45,nodes=[],oscs=[];
     const add=n=>{nodes.push(n);return n},g=v=>{const n=add(c.createGain());n.gain.value=v;return n};
     const osc=(type,hz)=>{const o=add(c.createOscillator());o.type=type;o.frequency.value=hz;oscs.push(o);return o};
     const amp=g(0),filter=add(c.createBiquadFilter()),cut=Math.min(top,x.bright*p.cut*Math.pow(f/261.6,.35)*(.6+.5*vel));
@@ -158,6 +158,53 @@ class PadEngine{
     else filter.connect(amp);
     let tail=amp;if(p.trem){tail=g(.6);osc('triangle',p.trem).connect(g(.4)).connect(tail.gain);amp.connect(tail)}
     tail.connect(this.input);oscs.forEach(o=>o.start(t));
+    oscs[0].onended=()=>nodes.forEach(n=>n.disconnect());
+    this.voices.set(id,{amp,oscs,release:p.r*x.release});
+  }
+  /* physical-style ensemble: each player has an own pitch scoop, vibrato and drift; choirs sing through vowel formants, strings through a wooden body */
+  model(midi,id,vel,p){
+    const c=this.ctx,x=this.x,t=c.currentTime,sr=c.sampleRate,f=440*Math.pow(2,(midi-69)/12),nodes=[],oscs=[],A=p.a*x.attack;
+    const add=n=>{nodes.push(n);return n},g=v=>{const n=add(c.createGain());n.gain.value=v;return n};
+    const flt=(type,hz,Q=.7,db=0)=>{const n=add(c.createBiquadFilter());n.type=type;n.frequency.value=Math.min(hz,sr*.45);n.Q.value=Q;n.gain.value=db;return n};
+    const lfo=hz=>{const o=add(c.createOscillator());o.frequency.value=hz;oscs.push(o);return o};
+    if(!this.waves){const w=fn=>{const re=new Float32Array(48),im=new Float32Array(48);for(let h=1;h<48;h++)im[h]=fn(h);return c.createPeriodicWave(re,im)};
+      this.waves={ch:w(h=>1/Math.pow(h,1.5)),st:w(h=>(1/h)*(h%7?1:.35)),hn:w(h=>1/Math.pow(h,1.25)),fl:w(h=>[0,1,.22,.08,.03][h]||0)};
+      this.noise=c.createBuffer(1,sr*2,sr);const d=this.noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+    const air=(level,dest)=>{const n=add(c.createBufferSource());n.buffer=this.noise;n.loop=true;n.connect(g(level)).connect(dest);oscs.push(n)};
+    const amp=g(0);
+    p.parts.forEach((q,qi)=>{
+      const hz=f*q.r;if(hz>sr*.22||hz<25)return;
+      const bus=g(1),level=g(q.l),side=add(c.createStereoPanner());side.pan.value=((qi%2)*2-1)*.25*Math.min(1,qi);level.connect(side).connect(amp);
+      if(q.k==='ch'){
+        /* formants for a low, middle or high voice, chosen by the sung pitch */
+        const size=hz<165?.92:hz<330?1:1.12,V={a:[[700,1,90],[1150,.5,100],[2700,.22,150],[3400,.1,200]],o:[[430,1.1,70],[800,.4,90],[2600,.08,150],[3300,.04,200]],u:[[330,1.3,60],[700,.18,90],[2500,.04,150],[3200,.02,200]],m:[[270,1.5,80],[1000,.06,120],[2200,.04,180],[3000,.01,220]]};
+        V[q.v].forEach(([fh,k,bw],i)=>{const F=Math.max(fh*size,i?0:hz),b=flt('bandpass',F,F/bw),o=g(k*3.4);
+          if(q.to){const[fh2,k2]=V[q.to][i],F2=Math.max(fh2*size,i?0:hz),tau=A+.6;b.frequency.setTargetAtTime(F2,t+.2,tau);o.gain.setTargetAtTime(k2*3.4,t+.2,tau)}
+          bus.connect(b).connect(o).connect(level)});
+        bus.connect(flt('lowpass',Math.max(500,hz*1.5))).connect(g(.25)).connect(level);
+        air(q.v==='m'?.006:.03,bus);
+      }else if(q.k==='st'){
+        const lp=flt('lowpass',Math.min(9000,(1800+hz*5)*x.bright*(.7+.5*vel)));
+        bus.connect(flt('highpass',Math.max(30,hz*.6))).connect(flt('peaking',280,2,5)).connect(flt('peaking',480,3,4)).connect(flt('peaking',1200,2,-3)).connect(flt('peaking',2700,1.2,4)).connect(lp).connect(level);
+        air(.012,bus);
+      }else if(q.k==='hn'){
+        /* brass opens up as the breath builds */
+        const top=(500+hz*3.5)*x.bright*(.5+vel),lp=flt('lowpass',top*.35,1.1);lp.frequency.setTargetAtTime(Math.min(sr*.45,top),t,A*.6+.05);
+        bus.connect(lp).connect(flt('peaking',450,1.4,4)).connect(level);
+      }else{bus.connect(level);air(.025,bus)}
+      const ch=q.k==='ch',depth=ch?22:q.k==='st'?13:q.k==='fl'?10:5,spread=ch?13:q.k==='st'?10:6;
+      for(let i=0;i<q.n;i++){
+        const o=add(c.createOscillator()),v=g(.5/Math.sqrt(q.n)),late=t+Math.random()*A*.25,at=q.n>1?i/(q.n-1)*2-1:0;
+        o.setPeriodicWave(this.waves[q.k]);o.frequency.value=hz;
+        o.detune.setValueAtTime(at*spread+(Math.random()-.5)*6-(ch?35:12),t);o.detune.setTargetAtTime(at*spread+(Math.random()-.5)*6,late,.09);
+        const d=g(0);d.gain.setTargetAtTime(depth*(.7+Math.random()*.6),t+.25+Math.random()*.4,.45);lfo(4.6+Math.random()*1.4).connect(d).connect(o.detune);
+        lfo(.25+Math.random()*.6).connect(g(4)).connect(o.detune);
+        v.gain.setValueAtTime(0,t);v.gain.setTargetAtTime(.5/Math.sqrt(q.n),late,.05);
+        o.connect(v).connect(bus);
+        oscs.push(o)}
+    });
+    amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime((p.g||1)*.22*(.35+.65*vel),t+A);
+    amp.connect(this.input);oscs.forEach(o=>o.start(t));
     oscs[0].onended=()=>nodes.forEach(n=>n.disconnect());
     this.voices.set(id,{amp,oscs,release:p.r*x.release});
   }
@@ -594,7 +641,7 @@ const EP={'Warm tine':[1,1.6,1.8],'Reed':[2,1.2,1.4],'Bell':[3.5,2,2.5],'Soft fe
 async function source(){
  const s=$('#src').value,p=$('#preset');const pad=s==='Aurora Pad',drum=s==='E-Percussion';$('#kbar').hidden=!pad&&!drum;$('#shape').hidden=!pad;$('#dshape').hidden=!drum;$('#kbar summary').textContent=pad?'Pad knobs':'Drum knobs';
  const list=s==='E-Barbat'?EBarbat.names:s==='E-Percussion'?EDrum.names:s==='E-Piano'?Object.keys(EP):s==='Aurora Pad'?Object.keys(PadEngine.presets):['Live input'];
- p.replaceChildren(...list.map(n=>new Option(n)));if(s==='E-Barbat')p.value='Sallaneh';if(s==='Aurora Pad')p.value='Glass';keys();mark();
+ p.replaceChildren(...list.map(n=>new Option(n)));if(s==='E-Barbat')p.value='Sallaneh';if(s==='Aurora Pad')p.value='Soft orchestra';keys();mark();
  if(!C)return;
  if(mic){mic.node.disconnect();mic.stream.getTracks().forEach(t=>t.stop());mic=null}
  if(aurora)aurora.allOff();
@@ -879,7 +926,7 @@ async function openSession(file){await start();try{
  const tracks=j.tracks.map(t=>{const[at,len]=files['loop-'+ROMAN[t.n]+'.wav'],old=(len-44)/8,n=j.M?M*Math.round(old/j.M):Math.round(old*r);
   const b=[0,1].map(c=>{const get=i=>d.getFloat32(at+44+(i%old)*8+c*4,true);return Float32Array.from({length:n},(_,i)=>{const x=i*old/n,a=Math.floor(x);return get(a)+(get(a+1)-get(a))*(x-a)})});
   return{n:t.n,b,off:Math.round(t.off*r)}});
- $('#src').value=j.src;await source();$('#preset').value=j.preset;$('#preset').onchange();$('#scale').value=j.scale;$('#scale').onchange();$('#oct').value=j.oct;$('#oct').onchange();
+ $('#src').value=j.src;await source();$('#preset').value=j.preset;if(!$('#preset').value)$('#preset').selectedIndex=0;$('#preset').onchange();$('#scale').value=j.scale;$('#scale').onchange();$('#oct').value=j.oct;$('#oct').onchange();
  for(const k in j.knobs)knobEl(k)?.setValue(j.knobs[k]);
  els.forEach((e,i)=>{const b=e.querySelector('.strip button:not(.micsw)');if(b.getAttribute('aria-pressed')!==j.mutes[i])b.click()});
  opening=true;$('#meter').value=j.meter;dots();tk.setValue((j.bpm-40)/200);opening=false;
