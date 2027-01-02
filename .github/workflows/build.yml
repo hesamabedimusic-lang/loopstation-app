@@ -1,5 +1,7 @@
 name: Build app
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   app:
     runs-on: macos-latest
@@ -23,3 +25,7 @@ jobs:
         with:
           name: Loopstation-Installer
           path: Loopstation.pkg
+      - if: github.ref == 'refs/heads/main'
+        run: gh release create "build-${{ github.run_number }}" Loopstation.pkg --title "Loopstation build ${{ github.run_number }}" --notes "Newest installer" --latest
+        env:
+          GH_TOKEN: ${{ github.token }}
